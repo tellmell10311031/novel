@@ -51,13 +51,13 @@
         flex: 0 0 auto;
         display: flex;
         justify-content: center;
-        /* iPhoneのPiP小窓は画面上端から約7.3%下に置かれる（スクショ実測） */
-        padding-top: 7.3dvh;
+        /* iPhoneのPiP小窓は画面上端から約7.4%下に置かれる（スクショ実測で微調整） */
+        padding-top: 7.4dvh;
       }
       body[data-video="bottom"] .video-wrap {
         order: 2;
         padding-top: 0;
-        padding-bottom: 7.3dvh;
+        padding-bottom: 7.4dvh;
       }
       body[data-video="none"] .video-wrap { display: none; }
       .video-slot {
@@ -68,8 +68,12 @@
           repeating-conic-gradient(#141414 0% 25%, #0d0d0d 0% 50%) 0 0 / 16px 16px;
         /* 外寸を変えずに枠線を内側へ描く（小窓と外寸が一致する） */
         box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #000;
-        /* PiP小窓の角丸に合わせて、角から枠がはみ出さないように */
-        border-radius: 20px;
+        /* PiP小窓の角丸にぴったり合わせる。丸みは小窓の幅に比例するので、
+           固定pxではなく枠幅に対する割合で指定する（横%は幅基準・縦%は
+           高さ基準のため、16:9で真円になるよう縦は16/9倍）。
+           既定95%幅（393px画面で約373px）では半径約18px＝画面幅の約4.6%。
+           枠−／枠＋で大きさを変えても小窓と同じ比率の丸みを保つ */
+        border-radius: 4.8% / 8.533%;
         outline: 2px dashed #555;
         outline-offset: -10px;
         display: flex;
@@ -667,7 +671,7 @@
           if (typeof d.autoG === "boolean") autoG = d.autoG;
           if (d.videoMode === "top" || d.videoMode === "bottom" || d.videoMode === "none") videoMode = d.videoMode;
           if (typeof d.frameScale === "number" && isFinite(d.frameScale)) {
-            frameScale = Math.min(1, Math.max(0.6, Math.round(d.frameScale * 100) / 100));
+            frameScale = Math.min(1, Math.max(0.6, Math.round(d.frameScale * 200) / 200));
           }
           return true;
         }
@@ -686,7 +690,7 @@
               if (typeof d.autoG === "boolean") autoG = d.autoG;
               if (d.videoMode === "top" || d.videoMode === "bottom" || d.videoMode === "none") videoMode = d.videoMode;
               if (typeof d.frameScale === "number" && isFinite(d.frameScale)) {
-                frameScale = Math.min(1, Math.max(0.6, Math.round(d.frameScale * 100) / 100));
+                frameScale = Math.min(1, Math.max(0.6, Math.round(d.frameScale * 200) / 200));
               }
               return;
             }
@@ -1003,13 +1007,15 @@
         window.addEventListener("resize", videoLabel);
 
         function setFrame(scale) {
-          frameScale = Math.min(1, Math.max(0.6, Math.round(scale * 100) / 100));
+          // 小窓の幅にぴったり合わせられるよう0.5%刻みで微調整する
+          frameScale = Math.min(1, Math.max(0.6, Math.round(scale * 200) / 200));
           document.body.style.setProperty("--vscale", frameScale);
-          $("frame-pct").textContent = Math.round(frameScale * 100) + "%";
+          var pct = Math.round(frameScale * 1000) / 10;
+          $("frame-pct").textContent = (pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(1)) + "%";
           save();
         }
-        $("ctl-frame-minus").addEventListener("click", function () { setFrame(frameScale - 0.01); });
-        $("ctl-frame-plus").addEventListener("click", function () { setFrame(frameScale + 0.01); });
+        $("ctl-frame-minus").addEventListener("click", function () { setFrame(frameScale - 0.005); });
+        $("ctl-frame-plus").addEventListener("click", function () { setFrame(frameScale + 0.005); });
 
         var resetTimer = null;
         $("ctl-reset").addEventListener("click", function () {
