@@ -1,0 +1,1058 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <!-- ホーム画面に追加したとき全画面（ヘッダーなし）で開くための指定 -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="小役カウンター" />
+    <link rel="icon" href="data:," />
+    <title>パチスロ小役カウンター（ホーム画面用）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet" />
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { height: 100%; }
+      body {
+        height: 100dvh;
+        overflow: hidden;
+        overscroll-behavior: none;
+        display: flex;
+        flex-direction: column;
+        background-color: #0a0a0a;
+        background-image:
+          radial-gradient(circle, #1c1c1c 1px, transparent 1.4px);
+        background-size: 10px 10px;
+        color: #fff;
+        font-family: "DotGothic16", "Hiragino Kaku Gothic ProN", monospace;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        touch-action: manipulation;
+        --vscale: 0.95;
+      }
+      button {
+        font-family: inherit;
+        color: inherit;
+        background: none;
+        border: none;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+
+      /* ---------- 動画の小窓を置く枠（16:9・画面端にぴったり） ---------- */
+      .video-wrap {
+        flex: 0 0 auto;
+        display: flex;
+        justify-content: center;
+        /* iPhoneのPiP小窓は画面上端から約7.3%下に置かれる（スクショ実測） */
+        padding-top: 7.3dvh;
+      }
+      body[data-video="bottom"] .video-wrap {
+        order: 2;
+        padding-top: 0;
+        padding-bottom: 7.3dvh;
+      }
+      body[data-video="none"] .video-wrap { display: none; }
+      .video-slot {
+        position: relative;
+        width: calc(100% * var(--vscale));
+        aspect-ratio: 16 / 9;
+        background:
+          repeating-conic-gradient(#141414 0% 25%, #0d0d0d 0% 50%) 0 0 / 16px 16px;
+        /* 外寸を変えずに枠線を内側へ描く（小窓と外寸が一致する） */
+        box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #000;
+        /* PiP小窓の角丸に合わせて、角から枠がはみ出さないように */
+        border-radius: 20px;
+        outline: 2px dashed #555;
+        outline-offset: -10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        text-align: center;
+        padding: 12px;
+      }
+      .video-slot .slot-title { font-size: clamp(15px, 4.5vw, 22px); letter-spacing: .08em; }
+      .video-slot .slot-sub { font-size: clamp(11px, 3.2vw, 14px); color: #aaa; line-height: 1.5; }
+      .video-slot .slot-sub b { color: #fff; font-weight: normal; }
+
+      /* ---------- カウンター本体 ---------- */
+      .panel {
+        flex: 1 1 auto;
+        min-height: 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 8px 8px calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      body[data-video="bottom"] .panel { padding-bottom: 8px; }
+
+      /* ---------- 総ゲーム数バー（下段） ---------- */
+      .games-bar {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 5px 8px 7px;
+        background: #fff;
+        color: #000;
+        box-shadow: 0 4px 0 #666;
+      }
+      .games-main {
+        display: flex;
+        align-items: stretch;
+        gap: 6px;
+        min-height: 42px;
+      }
+      .games-label { align-self: center; font-size: 16px; line-height: 1.15; white-space: nowrap; }
+      .games-label small { display: block; font-size: 12px; color: #444; }
+      .games-steps {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 5px;
+      }
+      .games-step {
+        min-width: 0;
+        min-height: 40px;
+        padding: 0 1px;
+        border: 3px solid #000;
+        background: #000;
+        color: #fff;
+        font-size: 17px;
+        line-height: 1;
+        white-space: nowrap;
+        box-shadow: 0 3px 0 #666;
+      }
+      .games-step:active { transform: translateY(2px); box-shadow: 0 1px 0 #666; }
+      .games-input {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-family: inherit;
+        font-size: 30px;
+        text-align: center;
+        background: #fff;
+        color: #000;
+        border: 3px solid #000;
+        outline: none;
+        padding: 0 4px;
+        -webkit-user-select: text;
+        user-select: text;
+        -moz-appearance: textfield;
+        appearance: textfield;
+      }
+      .games-input::-webkit-outer-spin-button,
+      .games-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+      .games-input:focus { background: #fff7d6; }
+      .games-unit { align-self: center; font-size: 18px; }
+
+      .grid {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(4, 1fr);
+        gap: 6px;
+      }
+      .role-btn {
+        position: relative;
+        min-height: 0;
+        min-width: 0;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas: "icon name" "count prob";
+        align-items: center;
+        justify-items: center;
+        align-content: center;
+        column-gap: 3px;
+        padding: 2px 3px;
+        border: 2px solid var(--c);
+        background:
+          repeating-conic-gradient(rgba(255,255,255,.05) 0% 25%, transparent 0% 50%) 0 0 / 12px 12px,
+          linear-gradient(180deg, var(--bg1), var(--bg2));
+        box-shadow: 0 5px 0 var(--shadow);
+      }
+      .role-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--shadow); }
+      .role-btn svg {
+        grid-area: icon;
+        width: clamp(19px, 3.1dvh, 27px);
+        height: clamp(19px, 3.1dvh, 27px);
+        flex: 0 0 auto;
+        image-rendering: pixelated;
+        filter: drop-shadow(2px 2px 0 rgba(0,0,0,.55));
+      }
+      .role-name {
+        grid-area: name;
+        justify-self: start;
+        font-size: clamp(10px, 2.55vw, 13px);
+        letter-spacing: 0;
+        color: var(--c);
+        line-height: 1.15;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .role-count { grid-area: count; font-size: clamp(19px, 3dvh, 25px); line-height: 1.05; }
+      .role-count small { font-size: .45em; margin-left: 1px; color: #ccc; }
+      .role-prob { grid-area: prob; justify-self: start; font-size: clamp(11px, 3vw, 14px); color: #ddd; line-height: 1.2; }
+      .minus-chip {
+        display: none;
+        position: absolute;
+        top: 3px; right: 3px;
+        color: #fff;
+        font-size: 11px;
+        padding: 0 5px;
+        line-height: 1.5;
+        background: #e11d48;
+      }
+      body.minus .minus-chip { display: block; }
+      body.minus .role-btn { outline: 2px dashed #e11d48; outline-offset: -6px; }
+
+      .pop { animation: pop .18s steps(2) 1; }
+      @keyframes pop { 50% { transform: scale(1.18); } }
+      @media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
+
+      /* ---------- 操作バー ---------- */
+      .controls {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 5px;
+      }
+      .ctl {
+        min-height: 44px;
+        padding: 4px 1px;
+        border: 2px solid #fff;
+        background: #000;
+        color: #fff;
+        font-size: 11px;
+        line-height: 1.25;
+        box-shadow: 0 3px 0 #555;
+      }
+      .ctl:active { transform: translateY(2px); box-shadow: 0 1px 0 #555; }
+      .ctl[aria-pressed="true"] { background: #fff; color: #000; }
+      .ctl.danger[aria-pressed="true"] { background: #e11d48; border-color: #e11d48; color: #fff; }
+      .ctl:disabled { opacity: .35; }
+      .ctl.settings { border-color: #22d3ee; color: #a5f3fc; }
+
+      /* ---------- 設定シート（重ねて開く・中だけスクロール） ---------- */
+      .settings-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        background: rgba(0,0,0,.78);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        padding: 10px 10px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      .settings-overlay.open { display: block; }
+      .settings-sheet {
+        max-width: 560px;
+        margin: 0 auto;
+        background: #0d0d0d;
+        border: 3px solid #fff;
+        box-shadow: 0 6px 0 #555;
+        padding: 14px 12px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .settings-head { display: flex; align-items: center; gap: 10px; }
+      .settings-head h2 { font-size: 20px; font-weight: normal; letter-spacing: .06em; }
+      .settings-note { flex: 1 1 auto; font-size: 11px; color: #9ca3af; }
+      #settings-close {
+        min-height: 42px; padding: 0 16px;
+        border: 2px solid #fff; background: #fff; color: #000;
+        font-size: 15px; box-shadow: 0 3px 0 #555;
+      }
+      #settings-close:active { transform: translateY(2px); box-shadow: 0 1px 0 #555; }
+      .settings-guide { font-size: 13px; color: #d1d5db; }
+      .settings-sheet h3 { font-size: 15px; font-weight: normal; letter-spacing: .06em; color: #a5f3fc; margin-bottom: -4px; }
+      .set-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+      .set-pick {
+        min-height: 60px; padding: 5px 2px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+        border: 2px solid #444; background: #141414; color: #fff;
+      }
+      .set-pick svg { width: 26px; height: 26px; }
+      .set-pick span { font-size: 11px; line-height: 1.15; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+      .set-pick.selected { border-color: #22d3ee; background: #083344; box-shadow: 0 3px 0 #155e75; }
+      .set-editor { display: flex; align-items: stretch; gap: 10px; }
+      .set-preview {
+        flex: 0 0 104px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+        padding: 8px 4px;
+        border: 2px solid var(--c, #fff);
+        background: linear-gradient(180deg, var(--bg1, #222), var(--bg2, #111));
+        box-shadow: 0 4px 0 var(--shadow, #444);
+        color: var(--c, #fff);
+        font-size: 14px; text-align: center;
+      }
+      .set-preview svg { width: 34px; height: 34px; }
+      .set-preview span { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+      .set-name-wrap { flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+      .set-name-wrap input {
+        flex: 1 1 auto; width: 100%;
+        font-family: inherit; font-size: 22px;
+        padding: 8px 10px;
+        background: #000; color: #fff;
+        border: 2px solid #22d3ee; outline: none;
+        -webkit-user-select: text; user-select: text;
+      }
+      .set-icons { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+      .set-icon {
+        min-height: 46px; padding: 4px 0;
+        display: flex; align-items: center; justify-content: center;
+        border: 2px solid #444; background: #141414;
+      }
+      .set-icon svg { width: 27px; height: 27px; }
+      .set-icon.selected { border-color: #22d3ee; background: #083344; box-shadow: 0 3px 0 #155e75; }
+      .set-colors { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+      .set-swatch { height: 40px; border: 2px solid #000; outline: 1px solid #555; }
+      .set-swatch.selected { outline: 3px solid #fff; outline-offset: -1px; box-shadow: inset 0 0 0 3px #000; }
+      .set-custom-color { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+      .set-custom-color input {
+        width: 76px; height: 44px; padding: 2px;
+        background: #000; border: 2px solid #fff; cursor: pointer;
+      }
+      .set-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .set-actions button {
+        min-height: 46px; padding: 4px 2px;
+        border: 2px solid #fff; background: #000; color: #fff;
+        font-size: 13px; box-shadow: 0 3px 0 #555;
+      }
+      .set-actions button:active { transform: translateY(2px); box-shadow: 0 1px 0 #555; }
+      .set-actions button.confirm { background: #e11d48; border-color: #e11d48; }
+      .set-data { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .set-data button {
+        min-height: 50px; padding: 4px 2px;
+        border: 2px solid #22d3ee; background: #083344; color: #a5f3fc;
+        font-size: 16px; line-height: 1.3; box-shadow: 0 3px 0 #155e75;
+      }
+      .set-data button:active { transform: translateY(2px); box-shadow: 0 1px 0 #155e75; }
+      .data-status { font-size: 13px; color: #a5f3fc; }
+      .data-status:empty { display: none; }
+
+      /* ---------- 横画面：動画枠とカウンターを左右に ---------- */
+      @media (orientation: landscape) {
+        body { flex-direction: row; }
+        .video-wrap {
+          width: 46%;
+          height: 100%;
+          align-items: flex-start;
+          justify-content: flex-start;
+          padding-top: 0;
+        }
+        body[data-video="bottom"] .video-wrap { justify-content: flex-end; padding-bottom: 0; }
+        .video-slot { max-height: 100%; }
+        .video-slot .slot-title { font-size: clamp(14px, 3.4vw, 20px); }
+        .panel {
+          padding: 8px calc(8px + env(safe-area-inset-right, 0px)) calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))) 8px;
+        }
+        body[data-video="bottom"] .panel {
+          padding-left: calc(8px + env(safe-area-inset-left, 0px));
+          padding-right: 8px;
+        }
+        .games-bar { gap: 4px; padding: 4px 6px 6px; }
+        .games-main { min-height: 34px; }
+        .games-input { font-size: 24px; }
+        .games-step { min-height: 32px; font-size: 15px; border-width: 2px; }
+        .games-label { font-size: 14px; }
+        .grid { gap: 5px; }
+        .role-btn svg { width: clamp(18px, 6dvh, 28px); height: clamp(18px, 6dvh, 28px); }
+        .role-name { font-size: clamp(11px, 3.4dvh, 14px); }
+        .role-count { font-size: clamp(18px, 5.6dvh, 26px); }
+        .role-prob { font-size: clamp(11px, 3.2dvh, 13px); }
+        .ctl { min-height: 42px; font-size: 10px; }
+        .settings-sheet { max-width: 720px; }
+        .set-picker { grid-template-columns: repeat(8, 1fr); }
+        .set-icons { grid-template-columns: repeat(16, 1fr); }
+        .set-colors { grid-template-columns: repeat(12, 1fr); }
+      }
+    </style>
+  </head>
+  <body data-video="top">
+    <!-- 動画の小窓（ピクチャ・イン・ピクチャ）を重ねる枠 -->
+    <div class="video-wrap" aria-hidden="true">
+      <div class="video-slot">
+        <div class="slot-title">▶ 動画の小窓をここに</div>
+        <div class="slot-sub">
+          YouTube / Netflix を小窓にして<br />
+          この枠にぴったり重ねてね（16:9）<br />
+          枠の大きさ <b id="frame-pct">95%</b>　下の「枠−／枠＋」で微調整
+        </div>
+      </div>
+    </div>
+
+    <main class="panel">
+
+      <!-- ボタン16個（4×4）はスクリプトで生成 -->
+      <div class="grid" id="role-grid"></div>
+
+      <!-- 総ゲーム数：直接入力と±1／±10／±100 -->
+      <div class="games-bar">
+        <div class="games-main">
+          <span class="games-label">総ゲーム数<small id="combined-prob">AT初当り —</small></span>
+          <input class="games-input" id="games-input" type="number" inputmode="numeric" min="0" max="999999" value="0" aria-label="総ゲーム数を直接入力" />
+          <span class="games-unit">G</span>
+        </div>
+        <div class="games-steps">
+          <button class="games-step" type="button" data-step="-100" aria-label="総ゲーム数を100減らす">−100</button>
+          <button class="games-step" type="button" data-step="-10" aria-label="総ゲーム数を10減らす">−10</button>
+          <button class="games-step" type="button" data-step="-1" aria-label="総ゲーム数を1減らす">−1</button>
+          <button class="games-step" type="button" data-step="1" aria-label="総ゲーム数を1増やす">＋1</button>
+          <button class="games-step" type="button" data-step="10" aria-label="総ゲーム数を10増やす">＋10</button>
+          <button class="games-step" type="button" data-step="100" aria-label="総ゲーム数を100増やす">＋100</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="ctl" id="ctl-undo" type="button" disabled>ひとつ<br />戻す</button>
+        <button class="ctl" id="ctl-minus" type="button" aria-pressed="false">減らす<br />モード</button>
+        <button class="ctl" id="ctl-autog" type="button" aria-pressed="true">小役で<br />Gも+1</button>
+        <button class="ctl" id="ctl-video" type="button">動画枠<br /><span id="video-pos">上</span></button>
+        <button class="ctl" id="ctl-frame-minus" type="button" aria-label="動画枠を小さく">枠<br />−</button>
+        <button class="ctl" id="ctl-frame-plus" type="button" aria-label="動画枠を大きく">枠<br />＋</button>
+        <button class="ctl settings" id="ctl-settings" type="button">設定<br />保存</button>
+        <button class="ctl danger" id="ctl-reset" type="button" aria-pressed="false">リセット</button>
+      </div>
+    </main>
+
+    <!-- 設定シート（ボタンの名前・アイコン・色とデータ入出力。ボタン長押しでも開く） -->
+    <div class="settings-overlay" id="settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="settings-sheet">
+        <div class="settings-head">
+          <h2 id="settings-title">設定・保存</h2>
+          <span class="settings-note">変更は自動で保存されます</span>
+          <button id="settings-close" type="button">閉じる</button>
+        </div>
+        <p class="settings-guide">変更するボタンを選んでね。周期ボタンはAT当選時の周期、チャンス当選は2周期以降のチャンスモード当選を記録するよ（周期の%はAT当選の内訳）。</p>
+        <div class="set-picker" id="set-picker"></div>
+        <div class="set-editor">
+          <div class="set-preview" id="set-preview" aria-hidden="true"></div>
+          <label class="set-name-wrap" for="set-name">名前（8文字まで）
+            <input id="set-name" type="text" maxlength="8" autocomplete="off" aria-label="ボタンの名前" />
+          </label>
+        </div>
+        <h3>アイコン</h3>
+        <div class="set-icons" id="set-icons"></div>
+        <h3>色</h3>
+        <div class="set-colors" id="set-colors"></div>
+        <label class="set-custom-color" for="set-color-input">自由な色を選ぶ
+          <input id="set-color-input" type="color" value="#ffd23f" aria-label="自由な色を選ぶ" />
+        </label>
+        <h3>記録の保存・読み込み</h3>
+        <p class="settings-guide">「保存」で今の記録をファイルに残せます。次回「読み込み」でそのファイルを選ぶと、続きから使えます。「表で保存」は記録を見るための表です（読み込みには使えません）。</p>
+        <div class="set-data">
+          <button id="set-export-json" type="button">保存</button>
+          <button id="set-export-csv" type="button">表で保存</button>
+          <button id="set-import-btn" type="button">読み込み</button>
+          <input id="set-import-file" type="file" accept=".json,application/json" hidden />
+        </div>
+        <p class="data-status" id="data-status" aria-live="polite"></p>
+        <div class="set-actions">
+          <button id="set-reset-role" type="button">このボタンを初期に戻す</button>
+          <button id="set-reset-all" type="button">全てのボタンを初期に戻す</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        // アイコン一覧（設定から選べるドット絵）
+        function cycleIcon(n, color) {
+          return '<circle cx="8" cy="8" r="6.8" fill="none" stroke="' + color + '" stroke-width="1.8"/>' +
+            '<text x="8" y="11.3" text-anchor="middle" font-size="8.4" fill="' + color + '" font-family="inherit">' + n + "</text>";
+        }
+        function eyeIcon(iris, pupil) {
+          return '<path d="M1 8 C4 3.5, 12 3.5, 15 8 C12 12.5, 4 12.5, 1 8 Z" fill="#fff"/>' +
+            '<circle cx="8" cy="8" r="3" fill="' + iris + '"/><circle cx="8" cy="8" r="1.5" fill="' + pupil + '"/>' +
+            '<rect x="6.4" y="5.4" width="1.4" height="1.4" fill="#fff"/>';
+        }
+        var HEART = "M8 14.2 L2.6 8.7 C0.9 7 1.1 3.9 3.1 2.7 C4.9 1.6 7 2.5 8 4.1 C9 2.5 11.1 1.6 12.9 2.7 C14.9 3.9 15.1 7 13.4 8.7 Z";
+        var ICON_LIST = [
+          { key: "cycle1", label: "1周期", svg: cycleIcon(1, "#4ade80") },
+          { key: "cycle2", label: "2周期", svg: cycleIcon(2, "#2dd4bf") },
+          { key: "cycle3", label: "3周期", svg: cycleIcon(3, "#38bdf8") },
+          { key: "cycle4", label: "4周期", svg: cycleIcon(4, "#c084fc") },
+          { key: "cycle5", label: "5周期", svg: cycleIcon(5, "#fb923c") },
+          { key: "cycle6", label: "6周期", svg: cycleIcon(6, "#f87171") },
+          { key: "starPink", label: "ピンクの星",
+            svg: '<polygon points="8,0 10,5.5 16,6 11.5,9.8 13,15.5 8,12.4 3,15.5 4.5,9.8 0,6 6,5.5" fill="#ff5d8f"/><polygon points="8,2.5 9.3,6 13,6.4 10.2,8.8 11.1,12.4 8,10.4 4.9,12.4 5.8,8.8 3,6.4 6.7,6" fill="#ffd1e0"/>' },
+          { key: "seven", label: "7",
+            svg: '<text x="8" y="14.5" text-anchor="middle" font-size="13.5" fill="#ef4444" font-family="inherit">7</text><rect x="3" y="1" width="2" height="2" fill="#fff"/><rect x="12" y="3" width="1.6" height="1.6" fill="#fca5a5"/>' },
+          { key: "heart", label: "ハート",
+            svg: '<path d="' + HEART + '" fill="#f43f5e"/><rect x="3.6" y="4" width="2" height="2" fill="#fecdd3"/>' },
+          { key: "heartX", label: "ハート×",
+            svg: '<path d="' + HEART + '" fill="#6b7280"/><path d="M5.2 5.2 L10.8 10.8 M10.8 5.2 L5.2 10.8" stroke="#e5e7eb" stroke-width="1.6"/>' },
+          { key: "cherry", label: "チェリー",
+            svg: '<path d="M9 1 C7 4, 5.5 6, 4.5 8.5" fill="none" stroke="#22c55e" stroke-width="1.4"/><path d="M9 1 C10 4, 11 6.5, 11.5 9" fill="none" stroke="#22c55e" stroke-width="1.4"/><polygon points="9,1 14,0 15,3 10,4" fill="#22c55e"/><rect x="2" y="9" width="5" height="1" fill="#e11d48"/><rect x="1" y="10" width="7" height="4" fill="#e11d48"/><rect x="2" y="14" width="5" height="1" fill="#e11d48"/><rect x="9" y="10" width="5" height="1" fill="#f43f5e"/><rect x="8" y="11" width="7" height="4" fill="#f43f5e"/><rect x="9" y="15" width="5" height="1" fill="#f43f5e"/><rect x="2" y="10" width="2" height="2" fill="#fff"/><rect x="9" y="11" width="2" height="2" fill="#fff"/>' },
+          { key: "cherry2", label: "強チェリー",
+            svg: '<circle cx="8" cy="8" r="7.4" fill="none" stroke="#ffd23f" stroke-width="1.6"/><path d="M9 3 C7.5 5.5, 6.2 7, 5.4 8.8" fill="none" stroke="#22c55e" stroke-width="1.3"/><path d="M9 3 C9.8 5.5, 10.4 7.2, 10.8 9.2" fill="none" stroke="#22c55e" stroke-width="1.3"/><rect x="3" y="9" width="5" height="4" fill="#e11d48"/><rect x="8.6" y="9.8" width="5" height="4" fill="#f43f5e"/><rect x="3.8" y="9.6" width="1.6" height="1.6" fill="#fff"/><rect x="9.4" y="10.4" width="1.6" height="1.6" fill="#fff"/>' },
+          { key: "suika", label: "スイカ",
+            svg: '<rect x="0" y="4" width="16" height="2" fill="#16a34a"/><rect x="1" y="6" width="14" height="3" fill="#16a34a"/><rect x="2" y="9" width="12" height="2" fill="#16a34a"/><rect x="4" y="11" width="8" height="2" fill="#16a34a"/><rect x="6" y="13" width="4" height="1" fill="#16a34a"/><rect x="1" y="4" width="14" height="1" fill="#bbf7d0"/><rect x="2" y="5" width="12" height="2" fill="#f43f5e"/><rect x="3" y="7" width="10" height="2" fill="#f43f5e"/><rect x="5" y="9" width="6" height="1" fill="#f43f5e"/><rect x="4" y="6" width="1" height="2" fill="#111"/><rect x="8" y="6" width="1" height="2" fill="#111"/><rect x="11" y="6" width="1" height="2" fill="#111"/><rect x="6" y="8" width="1" height="1" fill="#111"/><rect x="10" y="8" width="1" height="1" fill="#111"/>' },
+          { key: "suika2", label: "強スイカ",
+            svg: '<circle cx="8" cy="8" r="7.4" fill="none" stroke="#ffd23f" stroke-width="1.6"/><rect x="2" y="5" width="12" height="2" fill="#16a34a"/><rect x="3" y="7" width="10" height="2" fill="#16a34a"/><rect x="4" y="9" width="8" height="2" fill="#16a34a"/><rect x="6" y="11" width="4" height="1" fill="#16a34a"/><rect x="2.6" y="5" width="10.8" height="1" fill="#bbf7d0"/><rect x="3.6" y="6" width="8.8" height="2" fill="#f43f5e"/><rect x="5" y="8" width="6" height="1" fill="#f43f5e"/><rect x="5.4" y="6.4" width="1" height="1.6" fill="#111"/><rect x="9.6" y="6.4" width="1" height="1.6" fill="#111"/>' },
+          { key: "bell", label: "ベル",
+            svg: '<rect x="7" y="0" width="2" height="1" fill="#fff"/><rect x="7" y="1" width="2" height="1" fill="#f59e0b"/><rect x="5" y="2" width="6" height="1" fill="#ffd23f"/><rect x="4" y="3" width="8" height="5" fill="#ffd23f"/><rect x="3" y="8" width="10" height="1" fill="#ffd23f"/><rect x="2" y="9" width="12" height="1" fill="#ffd23f"/><rect x="1" y="10" width="14" height="2" fill="#f59e0b"/><rect x="5" y="3" width="2" height="5" fill="#fff3c4"/><rect x="10" y="3" width="2" height="5" fill="#f59e0b"/><rect x="7" y="12" width="2" height="2" fill="#fff"/><rect x="6" y="14" width="4" height="1" fill="#fff"/>' },
+          { key: "eyeA", label: "チャンス目A", svg: eyeIcon("#14b8a6", "#042f2e") },
+          { key: "eyeB", label: "チャンス目B", svg: eyeIcon("#a855f7", "#2e1065") },
+          { key: "replay", label: "リプレイ",
+            svg: '<path d="M13.5 8 A5.5 5.5 0 1 1 8 2.5" fill="none" stroke="#38bdf8" stroke-width="2.4"/><path d="M2.5 8 A5.5 5.5 0 0 1 8 13.5" fill="none" stroke="#7dd3fc" stroke-width="2.4"/><polygon points="5,0 10,0 7.5,4" fill="#38bdf8"/><polygon points="11,16 6,16 8.5,12" fill="#7dd3fc"/><rect x="7" y="7" width="2" height="2" fill="#fff"/>' },
+          { key: "grape", label: "ブドウ",
+            svg: '<polygon points="8,1 13,0 14,3 9,4" fill="#22c55e"/><rect x="7" y="1" width="2" height="3" fill="#16a34a"/><circle cx="5" cy="6" r="2.6" fill="#a855f7"/><circle cx="11" cy="6" r="2.6" fill="#a855f7"/><circle cx="8" cy="8" r="2.6" fill="#9333ea"/><circle cx="5" cy="10" r="2.6" fill="#9333ea"/><circle cx="11" cy="10" r="2.6" fill="#a855f7"/><circle cx="8" cy="13" r="2.6" fill="#7e22ce"/><rect x="4" y="5" width="1.6" height="1.6" fill="#e9d5ff"/><rect x="10" y="5" width="1.6" height="1.6" fill="#e9d5ff"/>' },
+          { key: "piero", label: "ピエロ",
+            svg: '<polygon points="8,0 3,6 13,6" fill="#e11d48"/><rect x="2" y="6" width="12" height="2" fill="#ffd23f"/><rect x="3" y="8" width="10" height="6" fill="#fff"/><rect x="4" y="14" width="8" height="1" fill="#fff"/><rect x="5" y="10" width="1.6" height="1.6" fill="#111"/><rect x="9.4" y="10" width="1.6" height="1.6" fill="#111"/><circle cx="8" cy="12" r="1.6" fill="#e11d48"/><rect x="7.2" y="0" width="1.6" height="1.6" fill="#fff"/>' },
+          { key: "plum", label: "プラム",
+            svg: '<polygon points="8,1 13,0 14,3 9,4" fill="#22c55e"/><rect x="7" y="2" width="2" height="3" fill="#16a34a"/><rect x="4" y="5" width="8" height="1" fill="#c026d3"/><rect x="3" y="6" width="10" height="7" fill="#c026d3"/><rect x="4" y="13" width="8" height="1" fill="#c026d3"/><rect x="5" y="14" width="6" height="1" fill="#a21caf"/><rect x="5" y="7" width="2" height="4" fill="#f0abfc"/><path d="M8 5 C7 8, 7 11, 8 14" fill="none" stroke="#86198f" stroke-width="1"/>' },
+          { key: "orange", label: "オレンジ",
+            svg: '<polygon points="8,1 13,0 14,3 9,4" fill="#22c55e"/><rect x="7" y="2" width="2" height="3" fill="#16a34a"/><rect x="4" y="5" width="8" height="1" fill="#f97316"/><rect x="2" y="6" width="12" height="8" fill="#f97316"/><rect x="4" y="14" width="8" height="1" fill="#f97316"/><rect x="4" y="7" width="3" height="3" fill="#fdba74"/><rect x="11" y="11" width="1.4" height="1.4" fill="#c2410c"/><rect x="6" y="12" width="1.4" height="1.4" fill="#c2410c"/>' },
+          { key: "lemon", label: "レモン",
+            svg: '<polygon points="9,2 14,1 15,4 10,5" fill="#22c55e"/><polygon points="2,9 4,5 12,4 15,7 13,11 5,12 2,11" fill="#facc15"/><polygon points="4,7 11,6 13,8 6,10" fill="#fef08a"/><rect x="1" y="9" width="2" height="2" fill="#eab308"/><rect x="13" y="6" width="2" height="2" fill="#eab308"/>' },
+          { key: "star", label: "星",
+            svg: '<polygon points="8,0 10,5.5 16,6 11.5,9.8 13,15.5 8,12.4 3,15.5 4.5,9.8 0,6 6,5.5" fill="#facc15"/><polygon points="8,2.5 9.3,6 13,6.4 10.2,8.8 11.1,12.4 8,10.4 4.9,12.4 5.8,8.8 3,6.4 6.7,6" fill="#fef08a"/>' },
+          { key: "bar", label: "BAR",
+            svg: '<rect x="0" y="3" width="16" height="10" fill="#000" stroke="#fff" stroke-width="1.4"/><text x="8" y="11.4" text-anchor="middle" font-size="5.4" fill="#fff" font-family="inherit">BAR</text>' },
+          { key: "blank", label: "ブランク",
+            svg: '<rect x="2" y="2" width="12" height="12" fill="#111827" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="2.4 1.8"/>' }
+        ];
+        var ICONS = {};
+        ICON_LIST.forEach(function (ic) { ICONS[ic.key] = ic.svg; });
+
+        // 戦国乙女5（業火を穿つ宿焔の双刃）の設定推測要素がデフォルト16種。
+        // 周期ボタンはAT当選時の周期、チャンス当選は2周期以降のチャンスモード
+        // 当選を記録する。AT初当りは周期＋チャンス当選の合計として表示する。
+        var ROLES = [
+          { key: "cycle1", name: "1周期", iconKey: "cycle1", c: "#4ade80", bg1: "#0a3d1e", bg2: "#041f0e", shadow: "#15803d" },
+          { key: "cycle2", name: "2周期", iconKey: "cycle2", c: "#2dd4bf", bg1: "#042f2e", bg2: "#021a19", shadow: "#0f766e" },
+          { key: "cycle3", name: "3周期", iconKey: "cycle3", c: "#38bdf8", bg1: "#0a2f47", bg2: "#041826", shadow: "#075985" },
+          { key: "cycle4", name: "4周期", iconKey: "cycle4", c: "#c084fc", bg1: "#3b0764", bg2: "#1e0333", shadow: "#7e22ce" },
+          { key: "cycle5", name: "5周期", iconKey: "cycle5", c: "#fb923c", bg1: "#431407", bg2: "#240b03", shadow: "#c2410c" },
+          { key: "cycle6", name: "6周期", iconKey: "cycle6", c: "#f87171", bg1: "#450a0a", bg2: "#240404", shadow: "#b91c1c" },
+          { key: "chanceMode", name: "チャンス当選", iconKey: "starPink", c: "#ff5d8f", bg1: "#5c0a24", bg2: "#2e0412", shadow: "#be185d" },
+          { key: "bonus", name: "戦国乙女ボーナス", iconKey: "seven", c: "#e879f9", bg1: "#4a044e", bg2: "#26022a", shadow: "#a21caf" },
+          { key: "otomeWin", name: "乙女AT当選", iconKey: "heart", c: "#f9a8d4", bg1: "#500724", bg2: "#2b0313", shadow: "#be185d" },
+          { key: "otomeLose", name: "乙女AT非当選", iconKey: "heartX", c: "#9ca3af", bg1: "#1f2937", bg2: "#0d1117", shadow: "#4b5563" },
+          { key: "weakCherry", name: "弱チェリー", iconKey: "cherry", c: "#fb7185", bg1: "#4c0a18", bg2: "#26040d", shadow: "#9f1239" },
+          { key: "strongCherry", name: "強チェリー", iconKey: "cherry2", c: "#ff5d8f", bg1: "#5c0a24", bg2: "#2e0412", shadow: "#be185d" },
+          { key: "suika", name: "スイカ", iconKey: "suika", c: "#86efac", bg1: "#052e16", bg2: "#02170a", shadow: "#166534" },
+          { key: "bellCommon", name: "共通ベル", iconKey: "bell", c: "#ffd23f", bg1: "#4a3503", bg2: "#241a01", shadow: "#92600a" },
+          { key: "chanceA", name: "チャンス目A", iconKey: "eyeA", c: "#5eead4", bg1: "#042f2e", bg2: "#021a19", shadow: "#0f766e" },
+          { key: "chanceB", name: "チャンス目B", iconKey: "eyeB", c: "#c084fc", bg1: "#3b0764", bg2: "#1e0333", shadow: "#7e22ce" }
+        ];
+        // AT当選の内訳として割合（%）を表示するキー
+        var CYCLE_KEYS = { cycle1: 1, cycle2: 1, cycle3: 1, cycle4: 1, cycle5: 1, cycle6: 1, chanceMode: 1 };
+        var ROLE_BY_KEY = {};
+        ROLES.forEach(function (r) { ROLE_BY_KEY[r.key] = r; });
+        var PALETTE = [
+          "#ffd23f", "#f59e0b", "#fb923c", "#f97316", "#ef4444", "#f87171", "#fb7185", "#ff5d8f",
+          "#f472b6", "#ec4899", "#e879f9", "#c084fc", "#8b5cf6", "#60a5fa", "#38bdf8", "#2dd4bf",
+          "#14b8a6", "#4ade80", "#86efac", "#a3e635", "#fde047", "#e5e7eb", "#9ca3af", "#ffffff"
+        ];
+
+        function defaultCustom(r) { return { name: r.name, icon: r.iconKey, color: null }; }
+        var customs = {};
+        var state = { games: 0 };
+        ROLES.forEach(function (r) { customs[r.key] = defaultCustom(r); state[r.key] = 0; });
+        var history = [];
+        var minus = false;
+        var autoG = true;
+        var videoMode = "top"; // top -> bottom -> none
+        var frameScale = 0.95;
+
+        function $(id) { return document.getElementById(id); }
+        function clampInt(v, max) {
+          v = parseInt(v, 10);
+          if (isNaN(v) || v < 0) return 0;
+          return Math.min(max, v);
+        }
+
+        // ---------- 保存（localStorage・自動保存） ----------
+        var STORAGE_KEY = "pachislot-counter-v2-sengoku5";
+        var LEGACY_KEY = "pachislot-counter-v1";
+        function save() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              state: state, customs: customs,
+              autoG: autoG, videoMode: videoMode, frameScale: frameScale
+            }));
+          } catch (e) { /* 保存できない環境ではそのまま使う */ }
+        }
+        function applyData(d) {
+          if (!d || typeof d !== "object") return false;
+          if (d.state) {
+            state.games = clampInt(d.state.games, 999999);
+            ROLES.forEach(function (r) { state[r.key] = clampInt(d.state[r.key], 999999); });
+          }
+          if (d.customs) {
+            ROLES.forEach(function (r) {
+              var c = d.customs[r.key];
+              if (!c) return;
+              if (typeof c.name === "string" && c.name.trim()) customs[r.key].name = c.name.trim().slice(0, 8);
+              if (ICONS[c.icon]) customs[r.key].icon = c.icon;
+              if (typeof c.color === "string" && /^#[0-9a-f]{6}$/i.test(c.color)) customs[r.key].color = c.color.toLowerCase();
+            });
+          }
+          if (typeof d.autoG === "boolean") autoG = d.autoG;
+          if (d.videoMode === "top" || d.videoMode === "bottom" || d.videoMode === "none") videoMode = d.videoMode;
+          if (typeof d.frameScale === "number" && isFinite(d.frameScale)) {
+            frameScale = Math.min(1, Math.max(0.6, Math.round(d.frameScale * 100) / 100));
+          }
+          return true;
+        }
+        function load() {
+          try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) { applyData(JSON.parse(raw)); return; }
+            // 旧デフォルト（汎用小役）の保存データからは、総ゲーム数と
+            // 表示設定だけ引き継ぎ、カウントとボタン設定は戦国乙女5の
+            // デフォルトで始める
+            var legacy = localStorage.getItem(LEGACY_KEY);
+            if (!legacy) return;
+            var d = JSON.parse(legacy);
+            if (d.state) state.games = clampInt(d.state.games, 999999);
+            if (typeof d.autoG === "boolean") autoG = d.autoG;
+            if (d.videoMode === "top" || d.videoMode === "bottom" || d.videoMode === "none") videoMode = d.videoMode;
+            if (typeof d.frameScale === "number" && isFinite(d.frameScale)) {
+              frameScale = Math.min(1, Math.max(0.6, Math.round(d.frameScale * 100) / 100));
+            }
+          } catch (e) { /* 壊れた保存データは初期値で始める */ }
+        }
+        load();
+        window.addEventListener("pagehide", save);
+
+        function prob(count) {
+          if (!count || !state.games) return "—";
+          return "1/" + (state.games / count).toFixed(1);
+        }
+        function shade(hex, f) {
+          var n = parseInt(hex.slice(1), 16);
+          function ch(v) { return Math.round(v * f); }
+          return "rgb(" + ch(n >> 16 & 255) + "," + ch(n >> 8 & 255) + "," + ch(n & 255) + ")";
+        }
+        function roleColors(r) {
+          var color = customs[r.key].color;
+          if (!color) return { c: r.c, bg1: r.bg1, bg2: r.bg2, shadow: r.shadow };
+          return { c: color, bg1: shade(color, 0.3), bg2: shade(color, 0.15), shadow: shade(color, 0.55) };
+        }
+        function applyCustom(r) {
+          var cu = customs[r.key];
+          var cols = roleColors(r);
+          var btn = document.querySelector('.role-btn[data-key="' + r.key + '"]');
+          if (!btn) return;
+          btn.style.setProperty("--c", cols.c);
+          btn.style.setProperty("--bg1", cols.bg1);
+          btn.style.setProperty("--bg2", cols.bg2);
+          btn.style.setProperty("--shadow", cols.shadow);
+          btn.querySelector("svg").innerHTML = ICONS[cu.icon];
+          $("name-" + r.key).textContent = cu.name;
+          btn.setAttribute("aria-label", cu.name + "を1増やす");
+        }
+
+        // 16個のボタンを生成
+        var grid = $("role-grid");
+        ROLES.forEach(function (r) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "role-btn";
+          btn.setAttribute("data-key", r.key);
+          btn.innerHTML =
+            '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"></svg>' +
+            '<span class="role-name" id="name-' + r.key + '"></span>' +
+            '<span class="role-count"><span id="count-' + r.key + '">0</span><small>回</small></span>' +
+            '<span class="role-prob" id="prob-' + r.key + '">—</span>' +
+            '<span class="minus-chip">−1</span>';
+          grid.appendChild(btn);
+          applyCustom(r);
+        });
+
+        function render(popKey) {
+          var input = $("games-input");
+          if (document.activeElement !== input) input.value = state.games;
+          var atTotal = 0;
+          ROLES.forEach(function (r) { if (CYCLE_KEYS[r.key]) atTotal += state[r.key]; });
+          ROLES.forEach(function (r) {
+            $("count-" + r.key).textContent = state[r.key];
+            $("prob-" + r.key).textContent = CYCLE_KEYS[r.key]
+              ? (atTotal ? (state[r.key] / atTotal * 100).toFixed(1) + "%" : "—")
+              : prob(state[r.key]);
+          });
+          $("combined-prob").textContent = "AT初当り " + prob(atTotal);
+          $("ctl-undo").disabled = history.length === 0;
+          if (popKey) {
+            var el = $("count-" + popKey);
+            el.classList.remove("pop");
+            void el.offsetWidth;
+            el.classList.add("pop");
+          }
+          save();
+        }
+        function snapshot() {
+          history.push(Object.assign({}, state));
+          if (history.length > 500) history.shift();
+        }
+        function tap(key) {
+          var delta = minus ? -1 : 1;
+          if (minus && state[key] === 0) return;
+          snapshot();
+          state[key] = Math.max(0, state[key] + delta);
+          if (autoG) state.games = Math.max(0, state.games + delta);
+          if (navigator.vibrate) navigator.vibrate(8);
+          render(key);
+        }
+
+        // 小役ボタン：タップでカウント、長押しでその小役の設定を開く
+        var pressTimer = null;
+        var suppressClick = false;
+        document.querySelectorAll(".role-btn").forEach(function (btn) {
+          var key = btn.getAttribute("data-key");
+          btn.addEventListener("pointerdown", function () {
+            suppressClick = false;
+            pressTimer = setTimeout(function () {
+              suppressClick = true;
+              openSettings(key);
+            }, 600);
+          });
+          ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) {
+            btn.addEventListener(ev, function () { clearTimeout(pressTimer); });
+          });
+          btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+          btn.addEventListener("click", function () {
+            if (suppressClick) { suppressClick = false; return; }
+            tap(key);
+          });
+        });
+
+        // 総ゲーム数：±1／±10／±100と直接入力
+        function stepGames(delta) {
+          var next = Math.max(0, Math.min(999999, state.games + delta));
+          if (next === state.games) return;
+          snapshot();
+          state.games = next;
+          if (navigator.vibrate) navigator.vibrate(8);
+          render(null);
+        }
+        document.querySelectorAll(".games-step").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            stepGames(parseInt(btn.getAttribute("data-step"), 10));
+          });
+        });
+        var gamesInput = $("games-input");
+        gamesInput.addEventListener("focus", function () { gamesInput.select(); });
+        function commitGames() {
+          var v = parseInt(gamesInput.value, 10);
+          if (isNaN(v)) v = state.games;
+          v = Math.max(0, Math.min(999999, v));
+          if (v !== state.games) {
+            snapshot();
+            state.games = v;
+          }
+          gamesInput.value = state.games;
+          render(null);
+        }
+        gamesInput.addEventListener("change", commitGames);
+        gamesInput.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") { commitGames(); gamesInput.blur(); }
+        });
+
+        // ---------- 設定シート ----------
+        var settingsKey = ROLES[0].key;
+        var picker = $("set-picker");
+        ROLES.forEach(function (r) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "set-pick";
+          b.setAttribute("data-key", r.key);
+          b.innerHTML =
+            '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" id="pick-icon-' + r.key + '"></svg>' +
+            '<span id="pick-name-' + r.key + '"></span>';
+          b.addEventListener("click", function () { selectSettings(r.key); });
+          picker.appendChild(b);
+        });
+        var iconGrid = $("set-icons");
+        ICON_LIST.forEach(function (ic) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "set-icon";
+          b.setAttribute("data-icon", ic.key);
+          b.setAttribute("aria-label", "アイコンを" + ic.label + "にする");
+          b.innerHTML = '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' + ic.svg + "</svg>";
+          b.addEventListener("click", function () {
+            customs[settingsKey].icon = ic.key;
+            applyCustom(ROLE_BY_KEY[settingsKey]);
+            refreshSettings(false);
+            save();
+          });
+          iconGrid.appendChild(b);
+        });
+        var colorGrid = $("set-colors");
+        PALETTE.forEach(function (color) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "set-swatch";
+          b.setAttribute("data-color", color);
+          b.setAttribute("aria-label", "色を" + color + "にする");
+          b.style.background = color;
+          b.addEventListener("click", function () { setColor(color); });
+          colorGrid.appendChild(b);
+        });
+        function setColor(color) {
+          customs[settingsKey].color = color.toLowerCase();
+          applyCustom(ROLE_BY_KEY[settingsKey]);
+          refreshSettings(false);
+          save();
+        }
+        $("set-color-input").addEventListener("input", function () { setColor(this.value); });
+        $("set-name").addEventListener("input", function () {
+          var v = this.value.trim().slice(0, 8);
+          customs[settingsKey].name = v || ROLE_BY_KEY[settingsKey].name;
+          applyCustom(ROLE_BY_KEY[settingsKey]);
+          refreshSettings(false);
+          save();
+        });
+        $("set-name").addEventListener("blur", function () {
+          this.value = customs[settingsKey].name;
+        });
+        $("set-reset-role").addEventListener("click", function () {
+          customs[settingsKey] = defaultCustom(ROLE_BY_KEY[settingsKey]);
+          applyCustom(ROLE_BY_KEY[settingsKey]);
+          refreshSettings(true);
+          save();
+        });
+        var resetAllTimer = null;
+        $("set-reset-all").addEventListener("click", function () {
+          var btn = this;
+          if (!btn.classList.contains("confirm")) {
+            btn.classList.add("confirm");
+            btn.textContent = "本当に全て戻す？";
+            resetAllTimer = setTimeout(function () {
+              btn.classList.remove("confirm");
+              btn.textContent = "全てのボタンを初期に戻す";
+            }, 3000);
+            return;
+          }
+          clearTimeout(resetAllTimer);
+          ROLES.forEach(function (r) { customs[r.key] = defaultCustom(r); applyCustom(r); });
+          btn.classList.remove("confirm");
+          btn.textContent = "全てのボタンを初期に戻す";
+          refreshSettings(true);
+          save();
+        });
+
+        function refreshSettings(updateNameInput) {
+          ROLES.forEach(function (r) {
+            var pick = picker.querySelector('.set-pick[data-key="' + r.key + '"]');
+            pick.classList.toggle("selected", r.key === settingsKey);
+            $("pick-icon-" + r.key).innerHTML = ICONS[customs[r.key].icon];
+            $("pick-name-" + r.key).textContent = customs[r.key].name;
+          });
+          var cu = customs[settingsKey];
+          iconGrid.querySelectorAll(".set-icon").forEach(function (b) {
+            b.classList.toggle("selected", b.getAttribute("data-icon") === cu.icon);
+          });
+          colorGrid.querySelectorAll(".set-swatch").forEach(function (b) {
+            b.classList.toggle("selected", b.getAttribute("data-color") === cu.color);
+          });
+          var r = ROLE_BY_KEY[settingsKey];
+          var cols = roleColors(r);
+          var preview = $("set-preview");
+          preview.style.setProperty("--c", cols.c);
+          preview.style.setProperty("--bg1", cols.bg1);
+          preview.style.setProperty("--bg2", cols.bg2);
+          preview.style.setProperty("--shadow", cols.shadow);
+          preview.innerHTML =
+            '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' + ICONS[cu.icon] + "</svg><span></span>";
+          preview.querySelector("span").textContent = cu.name;
+          if (updateNameInput) $("set-name").value = cu.name;
+          $("set-color-input").value = cu.color || r.c;
+        }
+        function selectSettings(key) {
+          settingsKey = key;
+          refreshSettings(true);
+        }
+        function openSettings(key) {
+          if (key) settingsKey = key;
+          refreshSettings(true);
+          $("settings-overlay").classList.add("open");
+          $("settings-overlay").scrollTop = 0;
+        }
+        function closeSettings() {
+          $("settings-overlay").classList.remove("open");
+        }
+        $("ctl-settings").addEventListener("click", function () { openSettings(settingsKey); });
+        $("settings-close").addEventListener("click", closeSettings);
+        $("settings-overlay").addEventListener("click", function (e) {
+          if (e.target === this) closeSettings();
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") closeSettings();
+        });
+
+        $("ctl-undo").addEventListener("click", function () {
+          var prev = history.pop();
+          if (!prev) return;
+          state = prev;
+          render(null);
+        });
+
+        $("ctl-minus").addEventListener("click", function () {
+          minus = !minus;
+          document.body.classList.toggle("minus", minus);
+          this.setAttribute("aria-pressed", String(minus));
+        });
+
+        $("ctl-autog").addEventListener("click", function () {
+          autoG = !autoG;
+          this.setAttribute("aria-pressed", String(autoG));
+          save();
+        });
+
+        function videoLabel() {
+          var landscape = window.matchMedia("(orientation: landscape)").matches;
+          var labels = landscape
+            ? { top: "左", bottom: "右", none: "なし" }
+            : { top: "上", bottom: "下", none: "なし" };
+          $("video-pos").textContent = labels[videoMode];
+        }
+        $("ctl-video").addEventListener("click", function () {
+          videoMode = videoMode === "top" ? "bottom" : videoMode === "bottom" ? "none" : "top";
+          document.body.setAttribute("data-video", videoMode);
+          videoLabel();
+          save();
+        });
+        window.addEventListener("resize", videoLabel);
+
+        function setFrame(scale) {
+          frameScale = Math.min(1, Math.max(0.6, Math.round(scale * 100) / 100));
+          document.body.style.setProperty("--vscale", frameScale);
+          $("frame-pct").textContent = Math.round(frameScale * 100) + "%";
+          save();
+        }
+        $("ctl-frame-minus").addEventListener("click", function () { setFrame(frameScale - 0.01); });
+        $("ctl-frame-plus").addEventListener("click", function () { setFrame(frameScale + 0.01); });
+
+        var resetTimer = null;
+        $("ctl-reset").addEventListener("click", function () {
+          var btn = this;
+          if (btn.getAttribute("aria-pressed") !== "true") {
+            btn.setAttribute("aria-pressed", "true");
+            btn.innerHTML = "本当に<br />消す？";
+            resetTimer = setTimeout(function () {
+              btn.setAttribute("aria-pressed", "false");
+              btn.textContent = "リセット";
+            }, 3000);
+            return;
+          }
+          clearTimeout(resetTimer);
+          snapshot();
+          state = { games: 0 };
+          ROLES.forEach(function (r) { state[r.key] = 0; });
+          btn.setAttribute("aria-pressed", "false");
+          btn.textContent = "リセット";
+          render(null);
+        });
+
+        // ---------- データの出力（JSON / CSV）と読み込み ----------
+        function atTotalCount() {
+          var t = 0;
+          ROLES.forEach(function (r) { if (CYCLE_KEYS[r.key]) t += state[r.key]; });
+          return t;
+        }
+        function fileStamp() {
+          var d = new Date();
+          function z(n) { return (n < 10 ? "0" : "") + n; }
+          return d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + "-" + z(d.getHours()) + z(d.getMinutes());
+        }
+        function downloadFile(filename, content, type) {
+          var blob = new Blob([content], { type: type });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        }
+        function dataStatus(msg) { $("data-status").textContent = msg; }
+        $("set-export-json").addEventListener("click", function () {
+          var data = {
+            app: "pachislot-counter", version: 2, machine: "戦国乙女5",
+            exportedAt: new Date().toISOString(),
+            state: state, customs: customs,
+            autoG: autoG, videoMode: videoMode, frameScale: frameScale
+          };
+          downloadFile("sengoku5-counter-" + fileStamp() + ".json",
+            JSON.stringify(data, null, 2), "application/json");
+          dataStatus("保存したよ。次回は「読み込み」でこのファイルを選んでね");
+        });
+        $("set-export-csv").addEventListener("click", function () {
+          function cell(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
+          var at = atTotalCount();
+          var lines = ["項目,回数,確率・割合"];
+          lines.push([cell("総ゲーム数"), state.games, ""].join(","));
+          lines.push([cell("AT初当り合計（周期＋チャンス当選）"), at, prob(at)].join(","));
+          ROLES.forEach(function (r) {
+            var p = CYCLE_KEYS[r.key]
+              ? (at ? (state[r.key] / at * 100).toFixed(1) + "%" : "—")
+              : prob(state[r.key]);
+            lines.push([cell(customs[r.key].name), state[r.key], p].join(","));
+          });
+          downloadFile("sengoku5-counter-" + fileStamp() + ".csv",
+            "\ufeff" + lines.join("\r\n") + "\r\n", "text/csv");
+          dataStatus("表で保存したよ");
+        });
+        $("set-import-btn").addEventListener("click", function () {
+          $("set-import-file").click();
+        });
+        $("set-import-file").addEventListener("change", function () {
+          var file = this.files && this.files[0];
+          this.value = "";
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            try {
+              var d = JSON.parse(String(reader.result));
+              if (!d || typeof d !== "object" || !d.state) throw new Error("bad data");
+              snapshot();
+              ROLES.forEach(function (r) { customs[r.key] = defaultCustom(r); });
+              applyData(d);
+              ROLES.forEach(applyCustom);
+              document.body.setAttribute("data-video", videoMode);
+              $("ctl-autog").setAttribute("aria-pressed", String(autoG));
+              videoLabel();
+              setFrame(frameScale);
+              refreshSettings(true);
+              render(null);
+              dataStatus("読み込んだよ（ひとつ戻すで元に戻せる）");
+            } catch (e) {
+              dataStatus("読み込めなかったよ。「保存」で作ったファイルを選んでね");
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        // 保存済みの状態を画面へ反映
+        document.body.setAttribute("data-video", videoMode);
+        $("ctl-autog").setAttribute("aria-pressed", String(autoG));
+        videoLabel();
+        setFrame(frameScale);
+        render(null);
+      })();
+    </script>
+  </body>
+</html>
