@@ -204,7 +204,7 @@
       .role-count { grid-area: count; font-size: clamp(19px, 3dvh, 25px); line-height: 1.05; }
       .role-count small { font-size: .45em; margin-left: 1px; color: #ccc; }
       .role-prob { grid-area: prob; justify-self: start; font-size: clamp(11px, 3vw, 14px); color: #ddd; line-height: 1.2; }
-      .minus-chip, .edit-chip {
+      .minus-chip {
         display: none;
         position: absolute;
         top: 3px; right: 3px;
@@ -212,13 +212,10 @@
         font-size: 11px;
         padding: 0 5px;
         line-height: 1.5;
+        background: #e11d48;
       }
-      .minus-chip { background: #e11d48; }
-      .edit-chip { background: #0891b2; }
       body.minus .minus-chip { display: block; }
       body.minus .role-btn { outline: 2px dashed #e11d48; outline-offset: -6px; }
-      body.editing .edit-chip { display: block; }
-      body.editing .role-btn { outline: 2px dashed #22d3ee; outline-offset: -6px; }
 
       .pop { animation: pop .18s steps(2) 1; }
       @keyframes pop { 50% { transform: scale(1.18); } }
@@ -245,53 +242,98 @@
       .ctl[aria-pressed="true"] { background: #fff; color: #000; }
       .ctl.danger[aria-pressed="true"] { background: #e11d48; border-color: #e11d48; color: #fff; }
       .ctl:disabled { opacity: .35; }
-      .ctl.edit[aria-pressed="true"] { background: #0891b2; border-color: #22d3ee; color: #fff; }
+      .ctl.settings { border-color: #22d3ee; color: #a5f3fc; }
 
-      /* ---------- 名前変更ダイアログ ---------- */
-      .rename-overlay {
+      /* ---------- 設定シート（重ねて開く・中だけスクロール） ---------- */
+      .settings-overlay {
         display: none;
         position: fixed;
         inset: 0;
         z-index: 10;
-        background: rgba(0,0,0,.72);
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
+        background: rgba(0,0,0,.78);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        padding: 10px 10px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
       }
-      .rename-overlay.open { display: flex; }
-      .rename-box {
-        width: min(320px, 100%);
-        background: #111;
+      .settings-overlay.open { display: block; }
+      .settings-sheet {
+        max-width: 560px;
+        margin: 0 auto;
+        background: #0d0d0d;
         border: 3px solid #fff;
         box-shadow: 0 6px 0 #555;
-        padding: 16px;
+        padding: 14px 12px 16px;
         display: flex;
         flex-direction: column;
         gap: 12px;
       }
-      .rename-box label { font-size: 15px; letter-spacing: .06em; }
-      .rename-box input {
-        font-family: inherit;
-        font-size: 20px;
+      .settings-head { display: flex; align-items: center; gap: 10px; }
+      .settings-head h2 { font-size: 20px; font-weight: normal; letter-spacing: .06em; }
+      .settings-note { flex: 1 1 auto; font-size: 11px; color: #9ca3af; }
+      #settings-close {
+        min-height: 42px; padding: 0 16px;
+        border: 2px solid #fff; background: #fff; color: #000;
+        font-size: 15px; box-shadow: 0 3px 0 #555;
+      }
+      #settings-close:active { transform: translateY(2px); box-shadow: 0 1px 0 #555; }
+      .settings-guide { font-size: 13px; color: #d1d5db; }
+      .settings-sheet h3 { font-size: 15px; font-weight: normal; letter-spacing: .06em; color: #a5f3fc; margin-bottom: -4px; }
+      .set-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+      .set-pick {
+        min-height: 60px; padding: 5px 2px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+        border: 2px solid #444; background: #141414; color: #fff;
+      }
+      .set-pick svg { width: 26px; height: 26px; }
+      .set-pick span { font-size: 11px; line-height: 1.1; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .set-pick.selected { border-color: #22d3ee; background: #083344; box-shadow: 0 3px 0 #155e75; }
+      .set-editor { display: flex; align-items: stretch; gap: 10px; }
+      .set-preview {
+        flex: 0 0 104px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+        padding: 8px 4px;
+        border: 2px solid var(--c, #fff);
+        background: linear-gradient(180deg, var(--bg1, #222), var(--bg2, #111));
+        box-shadow: 0 4px 0 var(--shadow, #444);
+        color: var(--c, #fff);
+        font-size: 14px; text-align: center;
+      }
+      .set-preview svg { width: 34px; height: 34px; }
+      .set-preview span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .set-name-wrap { flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+      .set-name-wrap input {
+        flex: 1 1 auto; width: 100%;
+        font-family: inherit; font-size: 22px;
         padding: 8px 10px;
-        background: #000;
-        color: #fff;
-        border: 2px solid #22d3ee;
-        outline: none;
-        width: 100%;
-        -webkit-user-select: text;
-        user-select: text;
+        background: #000; color: #fff;
+        border: 2px solid #22d3ee; outline: none;
+        -webkit-user-select: text; user-select: text;
       }
-      .rename-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-      .rename-actions button {
-        min-height: 46px;
-        border: 2px solid #fff;
-        background: #000;
-        font-size: 15px;
-        box-shadow: 0 3px 0 #555;
+      .set-icons { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+      .set-icon {
+        min-height: 46px; padding: 4px 0;
+        display: flex; align-items: center; justify-content: center;
+        border: 2px solid #444; background: #141414;
       }
-      .rename-actions button:active { transform: translateY(2px); box-shadow: 0 1px 0 #555; }
-      .rename-actions .rename-ok { background: #fff; color: #000; }
+      .set-icon svg { width: 27px; height: 27px; }
+      .set-icon.selected { border-color: #22d3ee; background: #083344; box-shadow: 0 3px 0 #155e75; }
+      .set-colors { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+      .set-swatch { height: 40px; border: 2px solid #000; outline: 1px solid #555; }
+      .set-swatch.selected { outline: 3px solid #fff; outline-offset: -1px; box-shadow: inset 0 0 0 3px #000; }
+      .set-custom-color { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+      .set-custom-color input {
+        width: 76px; height: 44px; padding: 2px;
+        background: #000; border: 2px solid #fff; cursor: pointer;
+      }
+      .set-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .set-actions button {
+        min-height: 46px; padding: 4px 2px;
+        border: 2px solid #fff; background: #000; color: #fff;
+        font-size: 13px; box-shadow: 0 3px 0 #555;
+      }
+      .set-actions button:active { transform: translateY(2px); box-shadow: 0 1px 0 #555; }
+      .set-actions button.confirm { background: #e11d48; border-color: #e11d48; }
 
       /* ---------- 横画面：動画枠とカウンターを左右に ---------- */
       @media (orientation: landscape) {
@@ -324,6 +366,10 @@
         .role-count { font-size: clamp(18px, 5.6dvh, 26px); }
         .role-prob { font-size: clamp(11px, 3.2dvh, 13px); }
         .ctl { min-height: 42px; font-size: 10px; }
+        .settings-sheet { max-width: 720px; }
+        .set-picker { grid-template-columns: repeat(8, 1fr); }
+        .set-icons { grid-template-columns: repeat(16, 1fr); }
+        .set-colors { grid-template-columns: repeat(12, 1fr); }
       }
     </style>
   </head>
@@ -369,21 +415,39 @@
         <button class="ctl" id="ctl-video" type="button">動画枠<br /><span id="video-pos">上</span></button>
         <button class="ctl" id="ctl-frame-minus" type="button" aria-label="動画枠を小さく">枠<br />−</button>
         <button class="ctl" id="ctl-frame-plus" type="button" aria-label="動画枠を大きく">枠<br />＋</button>
-        <button class="ctl edit" id="ctl-edit" type="button" aria-pressed="false">名前<br />変更</button>
+        <button class="ctl settings" id="ctl-settings" type="button">小役<br />設定</button>
         <button class="ctl danger" id="ctl-reset" type="button" aria-pressed="false">リセット</button>
       </div>
     </main>
 
-    <!-- 名前変更ダイアログ（ボタン長押しでも開く） -->
-    <div class="rename-overlay" id="rename-overlay" role="dialog" aria-modal="true" aria-labelledby="rename-label">
-      <form class="rename-box" id="rename-form">
-        <label id="rename-label" for="rename-input">小役の名前</label>
-        <input id="rename-input" type="text" maxlength="8" autocomplete="off" />
-        <div class="rename-actions">
-          <button type="button" id="rename-cancel">やめる</button>
-          <button type="submit" class="rename-ok">決定</button>
+    <!-- 設定シート（小役の名前・アイコン・色。ボタン長押しでも開く） -->
+    <div class="settings-overlay" id="settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="settings-sheet">
+        <div class="settings-head">
+          <h2 id="settings-title">小役の設定</h2>
+          <span class="settings-note">変更は自動で保存されます</span>
+          <button id="settings-close" type="button">閉じる</button>
         </div>
-      </form>
+        <p class="settings-guide">変更する小役を選んでね</p>
+        <div class="set-picker" id="set-picker"></div>
+        <div class="set-editor">
+          <div class="set-preview" id="set-preview" aria-hidden="true"></div>
+          <label class="set-name-wrap" for="set-name">名前（8文字まで）
+            <input id="set-name" type="text" maxlength="8" autocomplete="off" aria-label="小役の名前" />
+          </label>
+        </div>
+        <h3>アイコン</h3>
+        <div class="set-icons" id="set-icons"></div>
+        <h3>色</h3>
+        <div class="set-colors" id="set-colors"></div>
+        <label class="set-custom-color" for="set-color-input">自由な色を選ぶ
+          <input id="set-color-input" type="color" value="#ffd23f" aria-label="自由な色を選ぶ" />
+        </label>
+        <div class="set-actions">
+          <button id="set-reset-role" type="button">この小役を初期に戻す</button>
+          <button id="set-reset-all" type="button">全ての小役を初期に戻す</button>
+        </div>
+      </div>
     </div>
 
     <script>
@@ -424,20 +488,97 @@
             icon: '<circle cx="8" cy="8" r="7.4" fill="none" stroke="#ffd23f" stroke-width="1.6"/><rect x="2" y="5" width="12" height="2" fill="#16a34a"/><rect x="3" y="7" width="10" height="2" fill="#16a34a"/><rect x="4" y="9" width="8" height="2" fill="#16a34a"/><rect x="6" y="11" width="4" height="1" fill="#16a34a"/><rect x="2.6" y="5" width="10.8" height="1" fill="#bbf7d0"/><rect x="3.6" y="6" width="8.8" height="2" fill="#f43f5e"/><rect x="5" y="8" width="6" height="1" fill="#f43f5e"/><rect x="5.4" y="6.4" width="1" height="1.6" fill="#111"/><rect x="9.6" y="6.4" width="1" height="1.6" fill="#111"/>' }
         ];
 
-        var names = {};
+        // アイコンは16種のドット絵から選べる
+        var ICONS = {};
+        var ROLE_BY_KEY = {};
+        ROLES.forEach(function (r) { ICONS[r.key] = r.icon; ROLE_BY_KEY[r.key] = r; });
+        var PALETTE = [
+          "#ffd23f", "#f59e0b", "#fb923c", "#f97316", "#ef4444", "#f87171", "#fb7185", "#ff5d8f",
+          "#f472b6", "#ec4899", "#e879f9", "#c084fc", "#8b5cf6", "#60a5fa", "#38bdf8", "#2dd4bf",
+          "#14b8a6", "#4ade80", "#86efac", "#a3e635", "#fde047", "#e5e7eb", "#9ca3af", "#ffffff"
+        ];
+
+        function defaultCustom(r) { return { name: r.name, icon: r.key, color: null }; }
+        var customs = {};
         var state = { games: 0 };
-        ROLES.forEach(function (r) { names[r.key] = r.name; state[r.key] = 0; });
+        ROLES.forEach(function (r) { customs[r.key] = defaultCustom(r); state[r.key] = 0; });
         var history = [];
         var minus = false;
-        var editing = false;
         var autoG = true;
         var videoMode = "top"; // top -> bottom -> none
         var frameScale = 0.95;
 
         function $(id) { return document.getElementById(id); }
+        function clampInt(v, max) {
+          v = parseInt(v, 10);
+          if (isNaN(v) || v < 0) return 0;
+          return Math.min(max, v);
+        }
+
+        // ---------- 保存（localStorage・自動保存） ----------
+        var STORAGE_KEY = "pachislot-counter-v1";
+        function save() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              state: state, customs: customs,
+              autoG: autoG, videoMode: videoMode, frameScale: frameScale
+            }));
+          } catch (e) { /* 保存できない環境ではそのまま使う */ }
+        }
+        function load() {
+          try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return;
+            var d = JSON.parse(raw);
+            if (d.state) {
+              state.games = clampInt(d.state.games, 999999);
+              ROLES.forEach(function (r) { state[r.key] = clampInt(d.state[r.key], 999999); });
+            }
+            if (d.customs) {
+              ROLES.forEach(function (r) {
+                var c = d.customs[r.key];
+                if (!c) return;
+                if (typeof c.name === "string" && c.name.trim()) customs[r.key].name = c.name.trim().slice(0, 8);
+                if (ICONS[c.icon]) customs[r.key].icon = c.icon;
+                if (typeof c.color === "string" && /^#[0-9a-f]{6}$/i.test(c.color)) customs[r.key].color = c.color.toLowerCase();
+              });
+            }
+            if (typeof d.autoG === "boolean") autoG = d.autoG;
+            if (d.videoMode === "top" || d.videoMode === "bottom" || d.videoMode === "none") videoMode = d.videoMode;
+            if (typeof d.frameScale === "number" && isFinite(d.frameScale)) {
+              frameScale = Math.min(1, Math.max(0.6, Math.round(d.frameScale * 100) / 100));
+            }
+          } catch (e) { /* 壊れた保存データは初期値で始める */ }
+        }
+        load();
+        window.addEventListener("pagehide", save);
+
         function prob(count) {
           if (!count || !state.games) return "—";
           return "1/" + (state.games / count).toFixed(1);
+        }
+        function shade(hex, f) {
+          var n = parseInt(hex.slice(1), 16);
+          function ch(v) { return Math.round(v * f); }
+          return "rgb(" + ch(n >> 16 & 255) + "," + ch(n >> 8 & 255) + "," + ch(n & 255) + ")";
+        }
+        function roleColors(r) {
+          var color = customs[r.key].color;
+          if (!color) return { c: r.c, bg1: r.bg1, bg2: r.bg2, shadow: r.shadow };
+          return { c: color, bg1: shade(color, 0.3), bg2: shade(color, 0.15), shadow: shade(color, 0.55) };
+        }
+        function applyCustom(r) {
+          var cu = customs[r.key];
+          var cols = roleColors(r);
+          var btn = document.querySelector('.role-btn[data-key="' + r.key + '"]');
+          if (!btn) return;
+          btn.style.setProperty("--c", cols.c);
+          btn.style.setProperty("--bg1", cols.bg1);
+          btn.style.setProperty("--bg2", cols.bg2);
+          btn.style.setProperty("--shadow", cols.shadow);
+          btn.querySelector("svg").innerHTML = ICONS[cu.icon];
+          $("name-" + r.key).textContent = cu.name;
+          btn.setAttribute("aria-label", cu.name + "を1増やす");
         }
 
         // 16個のボタンを生成
@@ -447,19 +588,14 @@
           btn.type = "button";
           btn.className = "role-btn";
           btn.setAttribute("data-key", r.key);
-          btn.setAttribute("aria-label", r.name + "を1増やす");
-          btn.style.setProperty("--c", r.c);
-          btn.style.setProperty("--bg1", r.bg1);
-          btn.style.setProperty("--bg2", r.bg2);
-          btn.style.setProperty("--shadow", r.shadow);
           btn.innerHTML =
-            '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' + r.icon + "</svg>" +
-            '<span class="role-name" id="name-' + r.key + '">' + r.name + "</span>" +
+            '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"></svg>' +
+            '<span class="role-name" id="name-' + r.key + '"></span>' +
             '<span class="role-count"><span id="count-' + r.key + '">0</span><small>回</small></span>' +
             '<span class="role-prob" id="prob-' + r.key + '">—</span>' +
-            '<span class="minus-chip">−1</span>' +
-            '<span class="edit-chip">名前</span>';
+            '<span class="minus-chip">−1</span>';
           grid.appendChild(btn);
+          applyCustom(r);
         });
 
         function render(popKey) {
@@ -479,6 +615,7 @@
             void el.offsetWidth;
             el.classList.add("pop");
           }
+          save();
         }
         function snapshot() {
           history.push(Object.assign({}, state));
@@ -494,7 +631,7 @@
           render(key);
         }
 
-        // 小役ボタン：タップでカウント、名前変更モード／長押しで名前変更
+        // 小役ボタン：タップでカウント、長押しでその小役の設定を開く
         var pressTimer = null;
         var suppressClick = false;
         document.querySelectorAll(".role-btn").forEach(function (btn) {
@@ -503,7 +640,7 @@
             suppressClick = false;
             pressTimer = setTimeout(function () {
               suppressClick = true;
-              openRename(key);
+              openSettings(key);
             }, 600);
           });
           ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) {
@@ -512,7 +649,6 @@
           btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
           btn.addEventListener("click", function () {
             if (suppressClick) { suppressClick = false; return; }
-            if (editing) { openRename(key); return; }
             tap(key);
           });
         });
@@ -549,41 +685,137 @@
           if (e.key === "Enter") { commitGames(); gamesInput.blur(); }
         });
 
-        // 名前変更
-        var renameKey = null;
-        function openRename(key) {
-          renameKey = key;
-          $("rename-label").textContent = "「" + names[key] + "」の名前を変更";
-          var input = $("rename-input");
-          input.value = names[key];
-          $("rename-overlay").classList.add("open");
-          setTimeout(function () { input.focus(); input.select(); }, 50);
-        }
-        function closeRename() {
-          $("rename-overlay").classList.remove("open");
-          renameKey = null;
-        }
-        $("rename-form").addEventListener("submit", function (e) {
-          e.preventDefault();
-          if (!renameKey) return;
-          var v = $("rename-input").value.trim();
-          if (v) {
-            names[renameKey] = v;
-            $("name-" + renameKey).textContent = v;
-            document.querySelector('.role-btn[data-key="' + renameKey + '"]')
-              .setAttribute("aria-label", v + "を1増やす");
-          }
-          closeRename();
+        // ---------- 設定シート ----------
+        var settingsKey = ROLES[0].key;
+        var picker = $("set-picker");
+        ROLES.forEach(function (r) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "set-pick";
+          b.setAttribute("data-key", r.key);
+          b.innerHTML =
+            '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" id="pick-icon-' + r.key + '"></svg>' +
+            '<span id="pick-name-' + r.key + '"></span>';
+          b.addEventListener("click", function () { selectSettings(r.key); });
+          picker.appendChild(b);
         });
-        $("rename-cancel").addEventListener("click", closeRename);
-        $("rename-overlay").addEventListener("click", function (e) {
-          if (e.target === this) closeRename();
+        var iconGrid = $("set-icons");
+        ROLES.forEach(function (r) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "set-icon";
+          b.setAttribute("data-icon", r.key);
+          b.setAttribute("aria-label", "アイコンを" + r.name + "にする");
+          b.innerHTML = '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' + r.icon + "</svg>";
+          b.addEventListener("click", function () {
+            customs[settingsKey].icon = r.key;
+            applyCustom(ROLE_BY_KEY[settingsKey]);
+            refreshSettings(false);
+            save();
+          });
+          iconGrid.appendChild(b);
+        });
+        var colorGrid = $("set-colors");
+        PALETTE.forEach(function (color) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "set-swatch";
+          b.setAttribute("data-color", color);
+          b.setAttribute("aria-label", "色を" + color + "にする");
+          b.style.background = color;
+          b.addEventListener("click", function () { setColor(color); });
+          colorGrid.appendChild(b);
+        });
+        function setColor(color) {
+          customs[settingsKey].color = color.toLowerCase();
+          applyCustom(ROLE_BY_KEY[settingsKey]);
+          refreshSettings(false);
+          save();
+        }
+        $("set-color-input").addEventListener("input", function () { setColor(this.value); });
+        $("set-name").addEventListener("input", function () {
+          var v = this.value.trim().slice(0, 8);
+          customs[settingsKey].name = v || ROLE_BY_KEY[settingsKey].name;
+          applyCustom(ROLE_BY_KEY[settingsKey]);
+          refreshSettings(false);
+          save();
+        });
+        $("set-name").addEventListener("blur", function () {
+          this.value = customs[settingsKey].name;
+        });
+        $("set-reset-role").addEventListener("click", function () {
+          customs[settingsKey] = defaultCustom(ROLE_BY_KEY[settingsKey]);
+          applyCustom(ROLE_BY_KEY[settingsKey]);
+          refreshSettings(true);
+          save();
+        });
+        var resetAllTimer = null;
+        $("set-reset-all").addEventListener("click", function () {
+          var btn = this;
+          if (!btn.classList.contains("confirm")) {
+            btn.classList.add("confirm");
+            btn.textContent = "本当に全て戻す？";
+            resetAllTimer = setTimeout(function () {
+              btn.classList.remove("confirm");
+              btn.textContent = "全ての小役を初期に戻す";
+            }, 3000);
+            return;
+          }
+          clearTimeout(resetAllTimer);
+          ROLES.forEach(function (r) { customs[r.key] = defaultCustom(r); applyCustom(r); });
+          btn.classList.remove("confirm");
+          btn.textContent = "全ての小役を初期に戻す";
+          refreshSettings(true);
+          save();
         });
 
-        $("ctl-edit").addEventListener("click", function () {
-          editing = !editing;
-          document.body.classList.toggle("editing", editing);
-          this.setAttribute("aria-pressed", String(editing));
+        function refreshSettings(updateNameInput) {
+          ROLES.forEach(function (r) {
+            var pick = picker.querySelector('.set-pick[data-key="' + r.key + '"]');
+            pick.classList.toggle("selected", r.key === settingsKey);
+            $("pick-icon-" + r.key).innerHTML = ICONS[customs[r.key].icon];
+            $("pick-name-" + r.key).textContent = customs[r.key].name;
+          });
+          var cu = customs[settingsKey];
+          iconGrid.querySelectorAll(".set-icon").forEach(function (b) {
+            b.classList.toggle("selected", b.getAttribute("data-icon") === cu.icon);
+          });
+          colorGrid.querySelectorAll(".set-swatch").forEach(function (b) {
+            b.classList.toggle("selected", b.getAttribute("data-color") === cu.color);
+          });
+          var r = ROLE_BY_KEY[settingsKey];
+          var cols = roleColors(r);
+          var preview = $("set-preview");
+          preview.style.setProperty("--c", cols.c);
+          preview.style.setProperty("--bg1", cols.bg1);
+          preview.style.setProperty("--bg2", cols.bg2);
+          preview.style.setProperty("--shadow", cols.shadow);
+          preview.innerHTML =
+            '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' + ICONS[cu.icon] + "</svg><span></span>";
+          preview.querySelector("span").textContent = cu.name;
+          if (updateNameInput) $("set-name").value = cu.name;
+          $("set-color-input").value = cu.color || r.c;
+        }
+        function selectSettings(key) {
+          settingsKey = key;
+          refreshSettings(true);
+        }
+        function openSettings(key) {
+          if (key) settingsKey = key;
+          refreshSettings(true);
+          $("settings-overlay").classList.add("open");
+          $("settings-overlay").scrollTop = 0;
+        }
+        function closeSettings() {
+          $("settings-overlay").classList.remove("open");
+        }
+        $("ctl-settings").addEventListener("click", function () { openSettings(settingsKey); });
+        $("settings-close").addEventListener("click", closeSettings);
+        $("settings-overlay").addEventListener("click", function (e) {
+          if (e.target === this) closeSettings();
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") closeSettings();
         });
 
         $("ctl-undo").addEventListener("click", function () {
@@ -602,6 +834,7 @@
         $("ctl-autog").addEventListener("click", function () {
           autoG = !autoG;
           this.setAttribute("aria-pressed", String(autoG));
+          save();
         });
 
         function videoLabel() {
@@ -615,14 +848,15 @@
           videoMode = videoMode === "top" ? "bottom" : videoMode === "bottom" ? "none" : "top";
           document.body.setAttribute("data-video", videoMode);
           videoLabel();
+          save();
         });
         window.addEventListener("resize", videoLabel);
-        videoLabel();
 
         function setFrame(scale) {
           frameScale = Math.min(1, Math.max(0.6, Math.round(scale * 100) / 100));
           document.body.style.setProperty("--vscale", frameScale);
           $("frame-pct").textContent = Math.round(frameScale * 100) + "%";
+          save();
         }
         $("ctl-frame-minus").addEventListener("click", function () { setFrame(frameScale - 0.01); });
         $("ctl-frame-plus").addEventListener("click", function () { setFrame(frameScale + 0.01); });
@@ -648,6 +882,11 @@
           render(null);
         });
 
+        // 保存済みの状態を画面へ反映
+        document.body.setAttribute("data-video", videoMode);
+        $("ctl-autog").setAttribute("aria-pressed", String(autoG));
+        videoLabel();
+        setFrame(frameScale);
         render(null);
       })();
     </script>
