@@ -341,7 +341,7 @@
       .set-data button {
         min-height: 50px; padding: 4px 2px;
         border: 2px solid #22d3ee; background: #083344; color: #a5f3fc;
-        font-size: 13px; line-height: 1.3; box-shadow: 0 3px 0 #155e75;
+        font-size: 16px; line-height: 1.3; box-shadow: 0 3px 0 #155e75;
       }
       .set-data button:active { transform: translateY(2px); box-shadow: 0 1px 0 #155e75; }
       .data-status { font-size: 13px; color: #a5f3fc; }
@@ -427,7 +427,7 @@
         <button class="ctl" id="ctl-video" type="button">動画枠<br /><span id="video-pos">上</span></button>
         <button class="ctl" id="ctl-frame-minus" type="button" aria-label="動画枠を小さく">枠<br />−</button>
         <button class="ctl" id="ctl-frame-plus" type="button" aria-label="動画枠を大きく">枠<br />＋</button>
-        <button class="ctl settings" id="ctl-settings" type="button">ボタン<br />設定</button>
+        <button class="ctl settings" id="ctl-settings" type="button">設定<br />保存</button>
         <button class="ctl danger" id="ctl-reset" type="button" aria-pressed="false">リセット</button>
       </div>
     </main>
@@ -436,7 +436,7 @@
     <div class="settings-overlay" id="settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div class="settings-sheet">
         <div class="settings-head">
-          <h2 id="settings-title">ボタンの設定</h2>
+          <h2 id="settings-title">設定・保存</h2>
           <span class="settings-note">変更は自動で保存されます</span>
           <button id="settings-close" type="button">閉じる</button>
         </div>
@@ -455,11 +455,12 @@
         <label class="set-custom-color" for="set-color-input">自由な色を選ぶ
           <input id="set-color-input" type="color" value="#ffd23f" aria-label="自由な色を選ぶ" />
         </label>
-        <h3>データの出力・読み込み</h3>
+        <h3>記録の保存・読み込み</h3>
+        <p class="settings-guide">「保存」で今の記録をファイルに残せます。次回「読み込み」でそのファイルを選ぶと、続きから使えます。「表で保存」は記録を見るための表です（読み込みには使えません）。</p>
         <div class="set-data">
-          <button id="set-export-json" type="button">JSONを<br />ダウンロード</button>
-          <button id="set-export-csv" type="button">CSVを<br />ダウンロード</button>
-          <button id="set-import-btn" type="button">JSONを<br />読み込む</button>
+          <button id="set-export-json" type="button">保存</button>
+          <button id="set-export-csv" type="button">表で保存</button>
+          <button id="set-import-btn" type="button">読み込み</button>
           <input id="set-import-file" type="file" accept=".json,application/json" hidden />
         </div>
         <p class="data-status" id="data-status" aria-live="polite"></p>
@@ -997,7 +998,7 @@
           };
           downloadFile("sengoku5-counter-" + fileStamp() + ".json",
             JSON.stringify(data, null, 2), "application/json");
-          dataStatus("JSONをダウンロードしたよ");
+          dataStatus("保存したよ。次回は「読み込み」でこのファイルを選んでね");
         });
         $("set-export-csv").addEventListener("click", function () {
           function cell(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
@@ -1013,7 +1014,7 @@
           });
           downloadFile("sengoku5-counter-" + fileStamp() + ".csv",
             "\ufeff" + lines.join("\r\n") + "\r\n", "text/csv");
-          dataStatus("CSVをダウンロードしたよ");
+          dataStatus("表で保存したよ");
         });
         $("set-import-btn").addEventListener("click", function () {
           $("set-import-file").click();
@@ -1037,9 +1038,9 @@
               setFrame(frameScale);
               refreshSettings(true);
               render(null);
-              dataStatus("JSONを読み込んだよ（ひとつ戻すで元に戻せる）");
+              dataStatus("読み込んだよ（ひとつ戻すで元に戻せる）");
             } catch (e) {
-              dataStatus("読み込めなかったよ。このカウンターで出力したJSONを選んでね");
+              dataStatus("読み込めなかったよ。「保存」で作ったファイルを選んでね");
             }
           };
           reader.readAsText(file);
