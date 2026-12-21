@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <!-- ホーム画面に追加したとき全画面（ヘッダーなし）で開くための指定 -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="小役カウンター" />
+    <link rel="icon" href="data:," />
+    <title>パチスロ小役カウンター（ホーム画面用）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet" />
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { height: 100%; }
+      body {
+        height: 100dvh;
+        overflow: hidden;
+        overscroll-behavior: none;
+        display: flex;
+        flex-direction: column;
+        background-color: #0a0a0a;
+        background-image:
+          radial-gradient(circle, #1c1c1c 1px, transparent 1.4px);
+        background-size: 10px 10px;
+        color: #fff;
+        font-family: "DotGothic16", "Hiragino Kaku Gothic ProN", monospace;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        touch-action: manipulation;
+        --vscale: 1;
+      }
+      button {
+        font-family: inherit;
+        color: inherit;
+        background: none;
+        border: none;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+
+      /* ---------- 動画の小窓を置く枠（16:9・画面端にぴったり） ---------- */
+      .video-wrap {
+        flex: 0 0 auto;
+        display: flex;
+        justify-content: flex-start;
+      }
+      body[data-video="bottom"] .video-wrap { order: 2; }
+      body[data-video="none"] .video-wrap { display: none; }
+      .video-slot {
+        position: relative;
+        width: calc(100% * var(--vscale));
+        aspect-ratio: 16 / 9;
+        background:
+          repeating-conic-gradient(#141414 0% 25%, #0d0d0d 0% 50%) 0 0 / 16px 16px;
+        /* 外寸を変えずに枠線を内側へ描く（小窓と外寸が一致する） */
+        box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #000;
+        outline: 2px dashed #555;
+        outline-offset: -10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        text-align: center;
+        padding: 12px;
+      }
+      .video-slot .slot-title { font-size: clamp(15px, 4.5vw, 22px); letter-spacing: .08em; }
+      .video-slot .slot-sub { font-size: clamp(11px, 3.2vw, 14px); color: #aaa; line-height: 1.5; }
+      .video-slot .slot-sub b { color: #fff; font-weight: normal; }
+
+      /* ---------- カウンター本体 ---------- */
+      .panel {
+        flex: 1 1 auto;
+        min-height: 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 8px 8px calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      body[data-video="bottom"] .panel { padding-bottom: 8px; }
+
+      .total-btn {
+        flex: 0 0 auto;
+        min-height: 58px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 14px;
+        background: #fff;
+        color: #000;
+        box-shadow: 0 4px 0 #666;
+        text-align: left;
+      }
+      .total-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #666; }
+      .total-btn svg { width: 34px; height: 34px; flex: 0 0 auto; }
+      .total-label { font-size: 17px; line-height: 1.15; }
+      .total-label small { display: block; font-size: 12px; color: #444; }
+      .total-count { margin-left: auto; font-size: 40px; line-height: 1; }
+      .total-count small { font-size: 16px; margin-left: 2px; }
+
+      .grid {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr 1fr;
+        gap: 8px;
+      }
+      .role-btn {
+        position: relative;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        padding: 6px 4px;
+        border: 3px solid var(--c);
+        background:
+          repeating-conic-gradient(rgba(255,255,255,.05) 0% 25%, transparent 0% 50%) 0 0 / 12px 12px,
+          linear-gradient(180deg, var(--bg1), var(--bg2));
+        box-shadow: 0 5px 0 var(--shadow);
+      }
+      .role-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--shadow); }
+      .role-btn svg {
+        width: clamp(38px, 10dvh, 76px);
+        height: clamp(38px, 10dvh, 76px);
+        image-rendering: pixelated;
+        filter: drop-shadow(3px 3px 0 rgba(0,0,0,.55));
+      }
+      .role-name { font-size: clamp(16px, 3.4dvh, 24px); letter-spacing: .1em; color: var(--c); }
+      .role-count { font-size: clamp(28px, 6dvh, 46px); line-height: 1.05; }
+      .role-count small { font-size: .45em; margin-left: 2px; color: #ccc; }
+      .role-prob { font-size: clamp(13px, 2.6dvh, 18px); color: #ddd; }
+      .minus-chip {
+        display: none;
+        position: absolute;
+        top: 6px; right: 6px;
+        background: #e11d48;
+        color: #fff;
+        font-size: 14px;
+        padding: 1px 7px;
+      }
+      body.minus .minus-chip { display: block; }
+      body.minus .role-btn, body.minus .total-btn { outline: 2px dashed #e11d48; outline-offset: -6px; }
+
+      .pop { animation: pop .18s steps(2) 1; }
+      @keyframes pop { 50% { transform: scale(1.18); } }
+      @media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
+
+      /* ---------- 操作バー ---------- */
+      .controls {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 6px;
+      }
+      .ctl {
+        min-height: 46px;
+        padding: 4px 1px;
+        border: 2px solid #fff;
+        background: #000;
+        color: #fff;
+        font-size: 12px;
+        line-height: 1.25;
+        box-shadow: 0 3px 0 #555;
+      }
+      .ctl:active { transform: translateY(2px); box-shadow: 0 1px 0 #555; }
+      .ctl[aria-pressed="true"] { background: #fff; color: #000; }
+      .ctl.danger[aria-pressed="true"] { background: #e11d48; border-color: #e11d48; color: #fff; }
+      .ctl:disabled { opacity: .35; }
+
+      /* ---------- 横画面：動画枠とカウンターを左右に ---------- */
+      @media (orientation: landscape) {
+        body { flex-direction: row; }
+        .video-wrap {
+          width: 46%;
+          height: 100%;
+          align-items: flex-start;
+        }
+        body[data-video="bottom"] .video-wrap { justify-content: flex-end; }
+        .video-slot { max-height: 100%; }
+        .video-slot .slot-title { font-size: clamp(14px, 3.4vw, 20px); }
+        .panel {
+          padding: 8px calc(8px + env(safe-area-inset-right, 0px)) calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))) 8px;
+        }
+        body[data-video="bottom"] .panel {
+          padding-left: calc(8px + env(safe-area-inset-left, 0px));
+          padding-right: 8px;
+        }
+        .total-btn { min-height: 48px; }
+        .total-count { font-size: 32px; }
+        .role-btn svg { width: clamp(30px, 13dvh, 58px); height: clamp(30px, 13dvh, 58px); }
+        .role-count { font-size: clamp(24px, 8dvh, 38px); }
+        .ctl { min-height: 42px; font-size: 11px; }
+      }
+    </style>
+  </head>
+  <body data-video="top">
+    <!-- 動画の小窓（ピクチャ・イン・ピクチャ）を重ねる枠 -->
+    <div class="video-wrap" aria-hidden="true">
+      <div class="video-slot">
+        <div class="slot-title">▶ 動画の小窓をここに</div>
+        <div class="slot-sub">
+          YouTube / Netflix を小窓にして<br />
+          この枠にぴったり重ねてね（16:9）<br />
+          枠の大きさ <b id="frame-pct">100%</b>　下の「枠−／枠＋」で微調整
+        </div>
+      </div>
+    </div>
+
+    <main class="panel">
+      <button class="total-btn" id="btn-games" type="button" aria-label="総ゲーム数を1増やす">
+        <!-- コインのドット絵 -->
+        <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="5" y="1" width="6" height="1" fill="#000"/>
+          <rect x="3" y="2" width="10" height="1" fill="#000"/>
+          <rect x="2" y="3" width="12" height="10" fill="#000"/>
+          <rect x="3" y="13" width="10" height="1" fill="#000"/>
+          <rect x="5" y="14" width="6" height="1" fill="#000"/>
+          <rect x="5" y="2" width="6" height="1" fill="#ffd23f"/>
+          <rect x="3" y="3" width="10" height="10" fill="#ffd23f"/>
+          <rect x="5" y="13" width="6" height="1" fill="#ffd23f"/>
+          <rect x="4" y="4" width="2" height="3" fill="#fff3c4"/>
+          <rect x="7" y="5" width="3" height="1" fill="#b45309"/>
+          <rect x="7" y="6" width="1" height="4" fill="#b45309"/>
+          <rect x="7" y="10" width="3" height="1" fill="#b45309"/>
+          <rect x="9" y="8" width="1" height="2" fill="#b45309"/>
+          <rect x="8" y="8" width="2" height="1" fill="#b45309"/>
+        </svg>
+        <span class="total-label">総ゲーム数<small id="combined-prob">小役合算 —</small></span>
+        <span class="total-count"><span id="count-games">0</span><small>G</small></span>
+        <span class="minus-chip">−1</span>
+      </button>
+
+      <div class="grid">
+        <!-- ベル -->
+        <button class="role-btn" type="button" data-key="bell" aria-label="ベルを1増やす"
+          style="--c:#ffd23f; --bg1:#4a3503; --bg2:#241a01; --shadow:#92600a;">
+          <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="7" y="0" width="2" height="1" fill="#fff"/>
+            <rect x="7" y="1" width="2" height="1" fill="#f59e0b"/>
+            <rect x="5" y="2" width="6" height="1" fill="#ffd23f"/>
+            <rect x="4" y="3" width="8" height="5" fill="#ffd23f"/>
+            <rect x="3" y="8" width="10" height="1" fill="#ffd23f"/>
+            <rect x="2" y="9" width="12" height="1" fill="#ffd23f"/>
+            <rect x="1" y="10" width="14" height="2" fill="#f59e0b"/>
+            <rect x="5" y="3" width="2" height="5" fill="#fff3c4"/>
+            <rect x="10" y="3" width="2" height="5" fill="#f59e0b"/>
+            <rect x="7" y="12" width="2" height="2" fill="#fff"/>
+            <rect x="6" y="14" width="4" height="1" fill="#fff"/>
+          </svg>
+          <span class="role-name">ベル</span>
+          <span class="role-count"><span id="count-bell">0</span><small>回</small></span>
+          <span class="role-prob" id="prob-bell">—</span>
+          <span class="minus-chip">−1</span>
+        </button>
+
+        <!-- リプレイ -->
+        <button class="role-btn" type="button" data-key="replay" aria-label="リプレイを1増やす"
+          style="--c:#38bdf8; --bg1:#0a2f47; --bg2:#041826; --shadow:#075985;">
+          <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <path d="M13.5 8 A5.5 5.5 0 1 1 8 2.5" fill="none" stroke="#38bdf8" stroke-width="2.4"/>
+            <path d="M2.5 8 A5.5 5.5 0 0 1 8 13.5" fill="none" stroke="#7dd3fc" stroke-width="2.4"/>
+            <polygon points="5,0 10,0 7.5,4" fill="#38bdf8"/>
+            <polygon points="11,16 6,16 8.5,12" fill="#7dd3fc"/>
+            <rect x="7" y="7" width="2" height="2" fill="#fff"/>
+          </svg>
+          <span class="role-name">リプレイ</span>
+          <span class="role-count"><span id="count-replay">0</span><small>回</small></span>
+          <span class="role-prob" id="prob-replay">—</span>
+          <span class="minus-chip">−1</span>
+        </button>
+
+        <!-- チェリー -->
+        <button class="role-btn" type="button" data-key="cherry" aria-label="チェリーを1増やす"
+          style="--c:#fb7185; --bg1:#4c0a18; --bg2:#26040d; --shadow:#9f1239;">
+          <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <path d="M9 1 C7 4, 5.5 6, 4.5 8.5" fill="none" stroke="#22c55e" stroke-width="1.4"/>
+            <path d="M9 1 C10 4, 11 6.5, 11.5 9" fill="none" stroke="#22c55e" stroke-width="1.4"/>
+            <polygon points="9,1 14,0 15,3 10,4" fill="#22c55e"/>
+            <polygon points="10,3 14,1 14,3 11,4" fill="#16a34a"/>
+            <rect x="2" y="9" width="5" height="1" fill="#e11d48"/>
+            <rect x="1" y="10" width="7" height="4" fill="#e11d48"/>
+            <rect x="2" y="14" width="5" height="1" fill="#e11d48"/>
+            <rect x="9" y="10" width="5" height="1" fill="#f43f5e"/>
+            <rect x="8" y="11" width="7" height="4" fill="#f43f5e"/>
+            <rect x="9" y="15" width="5" height="1" fill="#f43f5e"/>
+            <rect x="2" y="10" width="2" height="2" fill="#fff"/>
+            <rect x="9" y="11" width="2" height="2" fill="#fff"/>
+          </svg>
+          <span class="role-name">チェリー</span>
+          <span class="role-count"><span id="count-cherry">0</span><small>回</small></span>
+          <span class="role-prob" id="prob-cherry">—</span>
+          <span class="minus-chip">−1</span>
+        </button>
+
+        <!-- スイカ -->
+        <button class="role-btn" type="button" data-key="suika" aria-label="スイカを1増やす"
+          style="--c:#4ade80; --bg1:#0a3d1e; --bg2:#041f0e; --shadow:#15803d;">
+          <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="0" y="4" width="16" height="2" fill="#16a34a"/>
+            <rect x="1" y="6" width="14" height="3" fill="#16a34a"/>
+            <rect x="2" y="9" width="12" height="2" fill="#16a34a"/>
+            <rect x="4" y="11" width="8" height="2" fill="#16a34a"/>
+            <rect x="6" y="13" width="4" height="1" fill="#16a34a"/>
+            <rect x="1" y="4" width="14" height="1" fill="#bbf7d0"/>
+            <rect x="2" y="5" width="12" height="2" fill="#f43f5e"/>
+            <rect x="3" y="7" width="10" height="2" fill="#f43f5e"/>
+            <rect x="5" y="9" width="6" height="1" fill="#f43f5e"/>
+            <rect x="4" y="6" width="1" height="2" fill="#111"/>
+            <rect x="8" y="6" width="1" height="2" fill="#111"/>
+            <rect x="11" y="6" width="1" height="2" fill="#111"/>
+            <rect x="6" y="8" width="1" height="1" fill="#111"/>
+            <rect x="10" y="8" width="1" height="1" fill="#111"/>
+          </svg>
+          <span class="role-name">スイカ</span>
+          <span class="role-count"><span id="count-suika">0</span><small>回</small></span>
+          <span class="role-prob" id="prob-suika">—</span>
+          <span class="minus-chip">−1</span>
+        </button>
+      </div>
+
+      <div class="controls">
+        <button class="ctl" id="ctl-undo" type="button" disabled>ひとつ<br />戻す</button>
+        <button class="ctl" id="ctl-minus" type="button" aria-pressed="false">減らす<br />モード</button>
+        <button class="ctl" id="ctl-autog" type="button" aria-pressed="true">小役で<br />Gも+1</button>
+        <button class="ctl" id="ctl-video" type="button">動画枠<br /><span id="video-pos">上</span></button>
+        <button class="ctl" id="ctl-frame-minus" type="button" aria-label="動画枠を小さく">枠<br />−</button>
+        <button class="ctl" id="ctl-frame-plus" type="button" aria-label="動画枠を大きく">枠<br />＋</button>
+        <button class="ctl danger" id="ctl-reset" type="button" aria-pressed="false">リセット</button>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        var KEYS = ["bell", "replay", "cherry", "suika"];
+        var state = { games: 0, bell: 0, replay: 0, cherry: 0, suika: 0 };
+        var history = [];
+        var minus = false;
+        var autoG = true;
+        var videoMode = "top"; // top -> bottom -> none
+        var frameScale = 1;
+
+        function $(id) { return document.getElementById(id); }
+        function prob(count) {
+          if (!count || !state.games) return "—";
+          return "1/" + (state.games / count).toFixed(1);
+        }
+        function render(popKey) {
+          $("count-games").textContent = state.games;
+          var sum = 0;
+          KEYS.forEach(function (k) {
+            $("count-" + k).textContent = state[k];
+            $("prob-" + k).textContent = prob(state[k]);
+            sum += state[k];
+          });
+          $("combined-prob").textContent = "小役合算 " + prob(sum);
+          $("ctl-undo").disabled = history.length === 0;
+          if (popKey) {
+            var el = $("count-" + popKey);
+            el.classList.remove("pop");
+            void el.offsetWidth;
+            el.classList.add("pop");
+          }
+        }
+        function snapshot() {
+          history.push({ games: state.games, bell: state.bell, replay: state.replay, cherry: state.cherry, suika: state.suika });
+          if (history.length > 500) history.shift();
+        }
+        function tap(key) {
+          var delta = minus ? -1 : 1;
+          if (key === "games") {
+            if (minus && state.games === 0) return;
+            snapshot();
+            state.games = Math.max(0, state.games + delta);
+          } else {
+            if (minus && state[key] === 0) return;
+            snapshot();
+            state[key] = Math.max(0, state[key] + delta);
+            if (autoG) state.games = Math.max(0, state.games + delta);
+          }
+          if (navigator.vibrate) navigator.vibrate(8);
+          render(key);
+        }
+
+        $("btn-games").addEventListener("click", function () { tap("games"); });
+        document.querySelectorAll(".role-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () { tap(btn.getAttribute("data-key")); });
+        });
+
+        $("ctl-undo").addEventListener("click", function () {
+          var prev = history.pop();
+          if (!prev) return;
+          state = prev;
+          render(null);
+        });
+
+        $("ctl-minus").addEventListener("click", function () {
+          minus = !minus;
+          document.body.classList.toggle("minus", minus);
+          this.setAttribute("aria-pressed", String(minus));
+        });
+
+        $("ctl-autog").addEventListener("click", function () {
+          autoG = !autoG;
+          this.setAttribute("aria-pressed", String(autoG));
+        });
+
+        function videoLabel() {
+          var landscape = window.matchMedia("(orientation: landscape)").matches;
+          var labels = landscape
+            ? { top: "左", bottom: "右", none: "なし" }
+            : { top: "上", bottom: "下", none: "なし" };
+          $("video-pos").textContent = labels[videoMode];
+        }
+        $("ctl-video").addEventListener("click", function () {
+          videoMode = videoMode === "top" ? "bottom" : videoMode === "bottom" ? "none" : "top";
+          document.body.setAttribute("data-video", videoMode);
+          videoLabel();
+        });
+        window.addEventListener("resize", videoLabel);
+        videoLabel();
+
+        function setFrame(scale) {
+          frameScale = Math.min(1, Math.max(0.6, Math.round(scale * 100) / 100));
+          document.body.style.setProperty("--vscale", frameScale);
+          $("frame-pct").textContent = Math.round(frameScale * 100) + "%";
+        }
+        $("ctl-frame-minus").addEventListener("click", function () { setFrame(frameScale - 0.01); });
+        $("ctl-frame-plus").addEventListener("click", function () { setFrame(frameScale + 0.01); });
+
+        var resetTimer = null;
+        $("ctl-reset").addEventListener("click", function () {
+          var btn = this;
+          if (btn.getAttribute("aria-pressed") !== "true") {
+            btn.setAttribute("aria-pressed", "true");
+            btn.innerHTML = "本当に<br />消す？";
+            resetTimer = setTimeout(function () {
+              btn.setAttribute("aria-pressed", "false");
+              btn.textContent = "リセット";
+            }, 3000);
+            return;
+          }
+          clearTimeout(resetTimer);
+          snapshot();
+          state = { games: 0, bell: 0, replay: 0, cherry: 0, suika: 0 };
+          btn.setAttribute("aria-pressed", "false");
+          btn.textContent = "リセット";
+          render(null);
+        });
+
+        render(null);
+      })();
+    </script>
+  </body>
+</html>
