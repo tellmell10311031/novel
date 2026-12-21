@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="bubble" class="hidden"></div>
+  <div id="pet" data-hit class="pose-sit">
+    <div id="sprite"></div>
+  </div>
+  <div id="panel" class="hidden" data-hit>
+    <div id="info"></div>
+    <div id="buttons">
+      <button data-act="feed">🍙 餌をあげる</button>
+      <button data-act="talk">💬 話しかける</button>
+      <button data-act="play">🎾 遊ぶ</button>
+    </div>
+  </div>
+  <script src="../src/logic.js"></script>
+  <script src="skins/placeholder.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

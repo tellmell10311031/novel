@@ -1,0 +1,37 @@
+html, body { margin: 0; width: 300px; height: 360px; overflow: hidden; background: transparent;
+  font-family: "Yu Gothic UI", "Meiryo", sans-serif; user-select: none; }
+.hidden { display: none !important; }
+
+#bubble { position: absolute; left: 10px; right: 10px; top: 6px; padding: 8px 10px; background: #fff;
+  border: 2px solid #555; border-radius: 12px; font-size: 13px; line-height: 1.4; text-align: center; color: #333; }
+#bubble::after { content: ""; position: absolute; left: 50%; bottom: -10px; margin-left: -8px;
+  border: 8px solid transparent; border-top-color: #555; border-bottom: 0; }
+
+/* キャラ本体。大きさは段階で変わる（--scale）。向きは scaleX で反転。 */
+#pet { position: absolute; left: 50%; bottom: 80px; width: 160px; height: 160px; margin-left: -80px; cursor: grab;
+  transform-origin: 50% 100%; transform: scale(var(--scale, 1)); }
+#pet.dragging { cursor: grabbing; }
+#sprite { width: 100%; height: 100%; transform: scaleX(var(--facing, 1)); transform-origin: 50% 100%; }
+#sprite svg { width: 100%; height: 100%; overflow: visible; }
+
+/* ポーズごとのアニメーション（差し替えスキンでも同じクラスを使う） */
+#pet.pose-walk #sprite { animation: bob 0.6s ease-in-out infinite; }
+#pet.pose-run  #sprite { animation: bob 0.25s ease-in-out infinite; }
+#pet.pose-sit  #sprite { transform: scaleX(var(--facing, 1)) scaleY(0.9); }
+#pet.pose-sleep #sprite { animation: breathe 3s ease-in-out infinite; transform: scaleX(var(--facing, 1)) scaleY(0.78); }
+#pet.pose-stretch #sprite { animation: stretch 1.6s ease-in-out; }
+#pet.pose-chase #sprite { animation: bob 0.3s ease-in-out infinite; }
+#pet.pose-happy #sprite { animation: hop 0.5s ease-out 2; }
+@keyframes bob { 0%,100% { transform: scaleX(var(--facing,1)) translateY(0); } 50% { transform: scaleX(var(--facing,1)) translateY(-8px); } }
+@keyframes breathe { 0%,100% { transform: scaleX(var(--facing,1)) scaleY(0.78); } 50% { transform: scaleX(var(--facing,1)) scaleY(0.82); } }
+@keyframes stretch { 0% { transform: scaleX(var(--facing,1)) scale(1,1); } 50% { transform: scaleX(var(--facing,1)) scale(0.85,1.25); } 100% { transform: scaleX(var(--facing,1)) scale(1,1); } }
+@keyframes hop { 0%,100% { transform: scaleX(var(--facing,1)) translateY(0); } 50% { transform: scaleX(var(--facing,1)) translateY(-24px); } }
+
+#panel { position: absolute; left: 10px; right: 10px; bottom: 4px; padding: 6px; background: rgba(255,255,255,0.92);
+  border: 2px solid #555; border-radius: 10px; font-size: 11px; color: #333; }
+#info { margin-bottom: 4px; line-height: 1.4; }
+#buttons { display: flex; gap: 4px; }
+#buttons button { flex: 1; padding: 5px 2px; font-size: 11px; border: 1px solid #888; border-radius: 6px; background: #fff7e6; cursor: pointer; }
+#buttons button:hover { background: #ffe2a8; }
+.bar { display: inline-block; width: 50px; height: 6px; background: #ddd; border-radius: 3px; vertical-align: middle; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: #ff9f43; }

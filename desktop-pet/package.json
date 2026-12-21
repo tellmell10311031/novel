@@ -1,0 +1,23 @@
+{
+  "name": "desktop-pet",
+  "version": "0.1.0",
+  "description": "デスクトップ常駐の育成ゲーム（試作）",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "start:fast": "electron . --time-scale=1440",
+    "test": "node --test test/",
+    "dist": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.example.desktoppet",
+    "productName": "DesktopPet",
+    "files": ["main.js", "preload.js", "src/**", "renderer/**", "package.json"],
+    "win": { "target": ["dir", "zip"] }
+  }
+}
