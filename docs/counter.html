@@ -100,24 +100,36 @@
       .games-bar {
         flex: 0 0 auto;
         display: flex;
-        align-items: stretch;
-        gap: 6px;
-        min-height: 50px;
-        padding: 5px 8px;
+        flex-direction: column;
+        gap: 5px;
+        padding: 5px 8px 7px;
         background: #fff;
         color: #000;
         box-shadow: 0 4px 0 #666;
       }
+      .games-main {
+        display: flex;
+        align-items: stretch;
+        gap: 6px;
+        min-height: 42px;
+      }
       .games-label { align-self: center; font-size: 16px; line-height: 1.15; white-space: nowrap; }
       .games-label small { display: block; font-size: 12px; color: #444; }
+      .games-steps {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 5px;
+      }
       .games-step {
-        flex: 0 0 auto;
-        width: 52px;
+        min-width: 0;
+        min-height: 40px;
+        padding: 0 1px;
         border: 3px solid #000;
         background: #000;
         color: #fff;
-        font-size: 26px;
+        font-size: 17px;
         line-height: 1;
+        white-space: nowrap;
         box-shadow: 0 3px 0 #666;
       }
       .games-step:active { transform: translateY(2px); box-shadow: 0 1px 0 #666; }
@@ -301,9 +313,10 @@
           padding-left: calc(8px + env(safe-area-inset-left, 0px));
           padding-right: 8px;
         }
-        .games-bar { min-height: 46px; }
+        .games-bar { gap: 4px; padding: 4px 6px 6px; }
+        .games-main { min-height: 34px; }
         .games-input { font-size: 24px; }
-        .games-step { width: 44px; font-size: 22px; }
+        .games-step { min-height: 32px; font-size: 15px; border-width: 2px; }
         .games-label { font-size: 14px; }
         .grid { gap: 5px; }
         .role-btn svg { width: clamp(18px, 6dvh, 28px); height: clamp(18px, 6dvh, 28px); }
@@ -332,13 +345,21 @@
       <!-- 小役ボタン16個（4×4）はスクリプトで生成 -->
       <div class="grid" id="role-grid"></div>
 
-      <!-- 総ゲーム数：直接入力と＋／− -->
+      <!-- 総ゲーム数：直接入力と±1／±10／±100 -->
       <div class="games-bar">
-        <span class="games-label">総ゲーム数<small id="combined-prob">小役合算 —</small></span>
-        <button class="games-step" id="games-minus" type="button" aria-label="総ゲーム数を1減らす">−</button>
-        <input class="games-input" id="games-input" type="number" inputmode="numeric" min="0" max="999999" value="0" aria-label="総ゲーム数を直接入力" />
-        <span class="games-unit">G</span>
-        <button class="games-step" id="games-plus" type="button" aria-label="総ゲーム数を1増やす">＋</button>
+        <div class="games-main">
+          <span class="games-label">総ゲーム数<small id="combined-prob">小役合算 —</small></span>
+          <input class="games-input" id="games-input" type="number" inputmode="numeric" min="0" max="999999" value="0" aria-label="総ゲーム数を直接入力" />
+          <span class="games-unit">G</span>
+        </div>
+        <div class="games-steps">
+          <button class="games-step" type="button" data-step="-100" aria-label="総ゲーム数を100減らす">−100</button>
+          <button class="games-step" type="button" data-step="-10" aria-label="総ゲーム数を10減らす">−10</button>
+          <button class="games-step" type="button" data-step="-1" aria-label="総ゲーム数を1減らす">−1</button>
+          <button class="games-step" type="button" data-step="1" aria-label="総ゲーム数を1増やす">＋1</button>
+          <button class="games-step" type="button" data-step="10" aria-label="総ゲーム数を10増やす">＋10</button>
+          <button class="games-step" type="button" data-step="100" aria-label="総ゲーム数を100増やす">＋100</button>
+        </div>
       </div>
 
       <div class="controls">
@@ -496,16 +517,20 @@
           });
         });
 
-        // 総ゲーム数：＋／−と直接入力
+        // 総ゲーム数：±1／±10／±100と直接入力
         function stepGames(delta) {
-          if (delta < 0 && state.games === 0) return;
+          var next = Math.max(0, Math.min(999999, state.games + delta));
+          if (next === state.games) return;
           snapshot();
-          state.games = Math.max(0, Math.min(999999, state.games + delta));
+          state.games = next;
           if (navigator.vibrate) navigator.vibrate(8);
           render(null);
         }
-        $("games-plus").addEventListener("click", function () { stepGames(1); });
-        $("games-minus").addEventListener("click", function () { stepGames(-1); });
+        document.querySelectorAll(".games-step").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            stepGames(parseInt(btn.getAttribute("data-step"), 10));
+          });
+        });
         var gamesInput = $("games-input");
         gamesInput.addEventListener("focus", function () { gamesInput.select(); });
         function commitGames() {
