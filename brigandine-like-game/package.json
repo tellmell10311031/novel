@@ -1,0 +1,9 @@
+{
+  "name": "hexsenki-battle",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ヘクス戦記：デュアルターン・ヘクス戦術バトル（ブラウザ用・外部依存なし）",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}

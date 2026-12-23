@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>ヘクス戦記 ― テスト戦闘</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- タイトル -->
+  <section id="screen-title" class="screen active">
+    <div class="title-box">
+      <h1>ヘクス戦記</h1>
+      <p class="sub">デュアルターン・ヘクス戦術バトル</p>
+      <div class="menu">
+        <button class="btn primary big" data-act="to-setup">⚔ テスト戦闘（フリーバトル）</button>
+        <button class="btn big" data-act="continue" id="btn-continue" hidden>▶ 中断した戦闘を続ける</button>
+        <button class="btn big" data-act="to-help">❓ 遊び方</button>
+        <button class="btn big" data-act="to-data">💾 データの書き出し／読み込み</button>
+        <button class="btn big" disabled>🗺 大陸征服（戦闘の完成後に接続予定）</button>
+      </div>
+      <p class="note">ブラウザだけで遊べます。進行は自動保存されます。</p>
+    </div>
+  </section>
+
+  <!-- 編成 -->
+  <section id="screen-setup" class="screen">
+    <header class="bar">
+      <button class="btn small" data-act="to-title">← 戻る</button>
+      <h2>テスト戦闘の準備</h2>
+    </header>
+    <div id="setup-body" class="scroll"></div>
+    <footer class="bar bottom">
+      <button class="btn primary big grow" data-act="start-battle">戦闘開始！</button>
+    </footer>
+  </section>
+
+  <!-- 戦闘 -->
+  <section id="screen-battle" class="screen">
+    <div id="topbar">
+      <div id="roundInfo"></div>
+      <div id="queue" aria-label="行動順"></div>
+    </div>
+    <div id="boardWrap">
+      <svg id="board" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
+      <div id="fx"></div>
+      <div id="banner"></div>
+    </div>
+    <div id="toolbar">
+      <button class="btn tiny" data-act="speed" id="btn-speed">速度:等速</button>
+      <button class="btn tiny" data-act="skip" id="btn-skip">⏭ スキップ</button>
+      <button class="btn tiny" data-act="auto" id="btn-auto">オート:OFF</button>
+      <button class="btn tiny" data-act="cmd" id="btn-cmd">指揮範囲</button>
+      <button class="btn tiny" data-act="log">ログ</button>
+      <button class="btn tiny danger" data-act="retreat">撤退</button>
+    </div>
+    <div id="panel">
+      <div id="hint"></div>
+      <div id="unitCard"></div>
+      <div id="preview"></div>
+      <div id="actions"></div>
+    </div>
+    <div id="miniLog"></div>
+  </section>
+
+  <!-- 遊び方 -->
+  <section id="screen-help" class="screen">
+    <header class="bar">
+      <button class="btn small" data-act="to-title">← 戻る</button>
+      <h2>遊び方</h2>
+    </header>
+    <div id="help-body" class="scroll"></div>
+  </section>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div id="modal-body"></div>
+      <div id="modal-btns"></div>
+    </div>
+  </div>
+  <div id="toast" hidden></div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
