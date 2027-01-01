@@ -381,6 +381,9 @@ namespace GbfRemote
             // 操作ページ（/view）のボタンから呼ばれたときは、ページに戻す
             if (r.Code == 200 && q.ContainsKey("redirect"))
             {
+                // ボタン押下直後のロード画面を撮らないよう、画面取得を1秒待つ
+                if (path == "/click") Thread.Sleep(1000);
+
                 Resp back = new Resp();
                 back.Code = 303;
                 back.Location = "/view?token=" + Uri.EscapeDataString(token);
