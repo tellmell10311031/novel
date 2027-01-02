@@ -207,6 +207,63 @@ namespace GbfRemote
             return true;
         }
 
+        /// <summary>グラブルを開いている Chrome ウィンドウの中で、指定URLへ移動する。</summary>
+        public static bool NavigateGameWindow(string url)
+        {
+            IntPtr h = FindGameWindow();
+            if (h == IntPtr.Zero) return false;
+            lock (InputLock)
+            {
+                BringToFront(h);
+                // アドレス欄へ移動してURLを貼り付ける（新しいウィンドウは開かない）
+                keybd_event(0x11, 0, 0, UIntPtr.Zero);       // Ctrl
+                keybd_event(0x4C, 0, 0, UIntPtr.Zero);       // L
+                Thread.Sleep(40);
+                keybd_event(0x4C, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+                keybd_event(0x11, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+                Thread.Sleep(250);
+
+                string oldText = null;
+                bool hadText = false;
+                Thread clip = new Thread(delegate()
+                {
+                    try
+                    {
+                        if (Clipboard.ContainsText()) { oldText = Clipboard.GetText(); hadText = true; }
+                        Clipboard.SetText(url);
+                    }
+                    catch (Exception) { }
+                });
+                clip.SetApartmentState(ApartmentState.STA);
+                clip.Start();
+                clip.Join();
+
+                keybd_event(0x11, 0, 0, UIntPtr.Zero);       // Ctrl
+                keybd_event(0x56, 0, 0, UIntPtr.Zero);       // V
+                Thread.Sleep(40);
+                keybd_event(0x56, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+                keybd_event(0x11, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+                Thread.Sleep(150);
+                keybd_event(0x0D, 0, 0, UIntPtr.Zero);       // Enter
+                Thread.Sleep(40);
+                keybd_event(0x0D, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+                Thread.Sleep(300);
+
+                if (hadText)
+                {
+                    Thread restore = new Thread(delegate()
+                    {
+                        try { Clipboard.SetText(oldText); }
+                        catch (Exception) { }
+                    });
+                    restore.SetApartmentState(ApartmentState.STA);
+                    restore.Start();
+                    restore.Join();
+                }
+            }
+            return true;
+        }
+
         public static Bitmap Capture(Rectangle r)
         {
             Bitmap bmp = new Bitmap(r.Width, r.Height, PixelFormat.Format24bppRgb);

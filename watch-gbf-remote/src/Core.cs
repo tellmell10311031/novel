@@ -220,8 +220,23 @@ namespace GbfRemote
             if (b.Type == "url")
             {
                 if (!IsHttpUrl(b.Arg)) { msg = "URL が正しくありません。"; return false; }
-                Process.Start(new ProcessStartInfo(b.Arg) { UseShellExecute = true });
-                Log.Write("ボタン: " + b.Name + "（URLを開きました）");
+                if (Native.NavigateGameWindow(b.Arg))
+                {
+                    Log.Write("ボタン: " + b.Name + "（今のグラブルのウィンドウでURLを開きました）");
+                    return true;
+                }
+                string exe = FindChromeExe();
+                if (exe != null)
+                {
+                    ProcessStartInfo psi = new ProcessStartInfo(exe, "--app=" + b.Arg);
+                    psi.UseShellExecute = false;
+                    Process.Start(psi);
+                }
+                else
+                {
+                    Process.Start(new ProcessStartInfo(b.Arg) { UseShellExecute = true });
+                }
+                Log.Write("ボタン: " + b.Name + "（グラブルのウィンドウがなかったためURLを開きました）");
                 return true;
             }
 
