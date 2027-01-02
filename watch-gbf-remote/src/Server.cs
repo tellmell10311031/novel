@@ -370,11 +370,10 @@ namespace GbfRemote
             sb.Append("<!DOCTYPE html><html lang=\"ja\"><head><meta charset=\"utf-8\">");
             sb.Append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
             sb.Append("<meta name=\"referrer\" content=\"no-referrer\"><title>GbfRemote</title><style>");
-            sb.Append("html,body{height:100%}body{margin:0;overflow:hidden;background:#fff;color:#222;font:16px/1.4 -apple-system,'Hiragino Sans',sans-serif}");
+            sb.Append("body{margin:0;padding-top:44px;background:#fff;color:#222;font:16px/1.4 -apple-system,'Hiragino Sans',sans-serif}");
             sb.Append("#s{display:block;width:100%;height:auto}");
-            // Apple Watchではposition:fixedが効かないため、ページ自体はスクロールさせず下側だけをスクロールさせる。
-            sb.Append("#main{height:calc(100% - 44px);overflow-y:auto;-webkit-overflow-scrolling:touch}");
-            sb.Append("#bar{position:relative;z-index:10;display:flex;gap:6px;box-sizing:border-box;height:44px;padding:4px;background:#fff;border-bottom:1px solid #bbb}");
+            // Apple Watchではposition:fixedが効かないため、スクロール量に合わせて上部バーを移動させる。
+            sb.Append("#bar{position:absolute;top:0;left:0;right:0;z-index:10;display:flex;gap:6px;box-sizing:border-box;height:44px;padding:4px;background:#fff;border-bottom:1px solid #bbb}");
             sb.Append("#r{flex:0 0 64px;box-sizing:border-box;height:36px;line-height:34px;text-align:center;background:#fff;border:1px solid #888;border-radius:6px;");
             sb.Append("color:#222;text-decoration:none;font-size:16px}");
             sb.Append("#fa{flex:1;margin:0}#fa button{height:36px;min-height:36px;font-size:16px}");
@@ -398,7 +397,7 @@ namespace GbfRemote
                 if (fullAuto.Type == "click" && !fullAuto.HasPos) faLabel += "（位置が未設定）";
                 sb.Append("<form id=\"fa\" method=\"post\" action=\"/click?button=" + Uri.EscapeDataString(fullAuto.Id) + "&amp;back=1&amp;token=" + tq + "\"><button>" + faLabel + "</button></form>");
             }
-            sb.Append("</div><div id=\"main\">");
+            sb.Append("</div>");
             sb.Append("<img id=\"s\" alt=\"\" src=\"/screenshot?token=" + tq + "&amp;t=" + Environment.TickCount + "\">");
             sb.Append("<div class=\"p\"><div id=\"w\">" + BuildWatchFragment() + "</div>");
 
@@ -409,7 +408,7 @@ namespace GbfRemote
                 if (b.Type == "click" && !b.HasPos) label += "（位置が未設定）";
                 sb.Append("<form method=\"post\" action=\"/click?button=" + Uri.EscapeDataString(b.Id) + "&amp;back=1&amp;token=" + tq + "\"><button>" + label + "</button></form>");
             }
-            sb.Append("</div></div>");
+            sb.Append("</div>");
 
             // JavaScript は最小限：画像のタップ位置の送信と、画像・状態の取り直しだけ。自動更新や自動操作はしない。
             sb.Append("<script>");
@@ -420,6 +419,8 @@ namespace GbfRemote
             sb.Append("x.open(\"POST\",\"/tap?x=\"+((e.clientX-r.left)/r.width).toFixed(4)+\"&y=\"+((e.clientY-r.top)/r.height).toFixed(4)+\"&token=\"+T);");
             sb.Append("x.onload=function(){setTimeout(ld,1200)};x.send()};");
             sb.Append("document.getElementById(\"r\").onclick=function(e){e.preventDefault();ld()};");
+            sb.Append("var bar=document.getElementById(\"bar\");function mv(){bar.style.transform=\"translateY(\"+(window.pageYOffset||document.documentElement.scrollTop||0)+\"px)\"}");
+            sb.Append("window.onscroll=mv;setInterval(mv,100);mv();");
             sb.Append("</script></body></html>");
             return sb.ToString();
         }
