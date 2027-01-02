@@ -376,7 +376,7 @@ namespace GbfRemote
             sb.Append("#bar{position:absolute;top:0;left:0;right:0;z-index:10;display:flex;gap:6px;box-sizing:border-box;height:44px;padding:4px;background:#fff;border-bottom:1px solid #bbb}");
             sb.Append("#r{flex:0 0 64px;box-sizing:border-box;height:36px;line-height:34px;text-align:center;background:#fff;border:1px solid #888;border-radius:6px;");
             sb.Append("color:#222;text-decoration:none;font-size:16px}");
-            sb.Append("#fa{flex:1;margin:0}#fa button{height:36px;min-height:36px;font-size:16px}");
+            sb.Append(".topbtn{flex:1;margin:0}.topbtn button{height:36px;min-height:36px;font-size:16px}");
             sb.Append(".p{padding:8px}form{margin:0 0 8px}");
             sb.Append("button{width:100%;min-height:48px;font-size:18px;background:#f2f2f2;border:1px solid #999;border-radius:6px;color:#222}");
             sb.Append(".m{padding:4px 0;color:#555;font-size:14px}.on{color:#1a7f37}.ng{color:#b3261e}");
@@ -385,17 +385,23 @@ namespace GbfRemote
             List<BtnDef> list;
             lock (Core.S.Sync) { list = new List<BtnDef>(Core.S.Buttons); }
             BtnDef fullAuto = null;
+            BtnDef urlButton = null;
             foreach (BtnDef b in list)
             {
-                if (b.Id == "fullauto") { fullAuto = b; break; }
+                if (b.Id == "fullauto") fullAuto = b;
+                if (urlButton == null && b.Type == "url") urlButton = b;
             }
 
             sb.Append("<div id=\"bar\"><a id=\"r\" href=\"/view?token=" + tq + "\">更新</a>");
             if (fullAuto != null)
             {
-                string faLabel = Esc(fullAuto.Name);
-                if (fullAuto.Type == "click" && !fullAuto.HasPos) faLabel += "（位置が未設定）";
-                sb.Append("<form id=\"fa\" method=\"post\" action=\"/click?button=" + Uri.EscapeDataString(fullAuto.Id) + "&amp;back=1&amp;token=" + tq + "\"><button>" + faLabel + "</button></form>");
+                string faLabel = "FA";
+                if (fullAuto.Type == "click" && !fullAuto.HasPos) faLabel += "（未設定）";
+                sb.Append("<form class=\"topbtn\" method=\"post\" action=\"/click?button=" + Uri.EscapeDataString(fullAuto.Id) + "&amp;back=1&amp;token=" + tq + "\"><button>" + faLabel + "</button></form>");
+            }
+            if (urlButton != null)
+            {
+                sb.Append("<form class=\"topbtn\" method=\"post\" action=\"/click?button=" + Uri.EscapeDataString(urlButton.Id) + "&amp;back=1&amp;token=" + tq + "\"><button>URL</button></form>");
             }
             sb.Append("</div>");
             sb.Append("<img id=\"s\" alt=\"\" src=\"/screenshot?token=" + tq + "&amp;t=" + Environment.TickCount + "\">");
@@ -403,7 +409,7 @@ namespace GbfRemote
 
             foreach (BtnDef b in list)
             {
-                if (fullAuto != null && b.Id == fullAuto.Id) continue;
+                if ((fullAuto != null && b.Id == fullAuto.Id) || (urlButton != null && b.Id == urlButton.Id)) continue;
                 string label = Esc(b.Name);
                 if (b.Type == "click" && !b.HasPos) label += "（位置が未設定）";
                 sb.Append("<form method=\"post\" action=\"/click?button=" + Uri.EscapeDataString(b.Id) + "&amp;back=1&amp;token=" + tq + "\"><button>" + label + "</button></form>");
