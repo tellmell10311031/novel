@@ -54,6 +54,7 @@ namespace GbfRemote
         public readonly object Sync = new object();
         public string Token = "";
         public string Topic = "";
+        public string ViewUrl = "";
         public int Port = DefaultPort;
         public bool AllowLan;
         public bool LaunchChrome = true;
@@ -133,6 +134,7 @@ namespace GbfRemote
                         {
                             case "token": s.Token = v; break;
                             case "topic": s.Topic = v; break;
+                            case "viewurl": s.ViewUrl = v; break;
                             case "port": s.Port = ParseInt(v, DefaultPort); break;
                             case "allowlan": s.AllowLan = (v == "1"); break;
                             case "launchchrome": s.LaunchChrome = (v != "0"); break;
@@ -296,6 +298,7 @@ namespace GbfRemote
                     l.Add("# GbfRemote の設定。合言葉と通知トピック名が入っているので、他人に渡さないでください。");
                     l.Add("token=" + Token);
                     l.Add("topic=" + Topic);
+                    l.Add("viewurl=" + ViewUrl);
                     l.Add("port=" + I(Port));
                     l.Add("allowlan=" + (AllowLan ? "1" : "0"));
                     l.Add("launchchrome=" + (LaunchChrome ? "1" : "0"));

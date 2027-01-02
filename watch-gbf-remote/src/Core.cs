@@ -301,6 +301,13 @@ namespace GbfRemote
                     req.ReadWriteTimeout = 10000;
                     req.ContentType = "text/plain; charset=utf-8";
                     req.Headers["Title"] = EncodeHeader(title);
+                    if (IsHttpUrl(Core.S.ViewUrl))
+                    {
+                        string click = Core.S.ViewUrl;
+                        if (click.IndexOf("token=", StringComparison.OrdinalIgnoreCase) < 0)
+                            click += (click.IndexOf('?') >= 0 ? "&" : "?") + "token=" + Uri.EscapeDataString(Core.S.Token);
+                        req.Headers["Click"] = click;
+                    }
                     byte[] data = Encoding.UTF8.GetBytes(body);
                     req.ContentLength = data.Length;
                     using (Stream s = req.GetRequestStream()) { s.Write(data, 0, data.Length); }

@@ -18,7 +18,7 @@ namespace GbfRemote
         readonly System.Windows.Forms.Timer uiTimer = new System.Windows.Forms.Timer();
         bool loading = true;
 
-        TextBox tbToken, tbTopic, tbLog;
+        TextBox tbToken, tbTopic, tbViewUrl, tbLog;
         CheckBox cbChrome;
         Label lblPort, lblChrome, lblRect, lblMark, lblWatch;
         ListView lv;
@@ -147,25 +147,28 @@ namespace GbfRemote
             Btn("コピー", 450, 382, 70, delegate { CopyText(tbTopic.Text, "通知トピック名"); });
             Btn("再生成", 526, 382, 70, OnRegenTopic);
             Btn("テスト通知を送る", 602, 382, 130, OnTestNotify);
+            Lbl("通知を押して開く操作ページURL", 12, 410, 190);
+            tbViewUrl = Tb(204, 410, 528, false);
+            tbViewUrl.Leave += OnViewUrlChanged;
 
             // 終了監視
-            Lbl("戦闘終了の目印", 12, 420, 100);
-            lblMark = Lbl("", 116, 420, 330);
-            Btn("目印を登録", 450, 418, 100, OnPickMark);
-            Lbl("許容誤差", 560, 420, 60);
+            Lbl("戦闘終了の目印", 12, 448, 100);
+            lblMark = Lbl("", 116, 448, 330);
+            Btn("目印を登録", 450, 446, 100, OnPickMark);
+            Lbl("許容誤差", 560, 448, 60);
             numTol = new NumericUpDown();
-            numTol.SetBounds(624, 420, 60, 24);
+            numTol.SetBounds(624, 448, 60, 24);
             numTol.Minimum = 0;
             numTol.Maximum = 255;
             numTol.ValueChanged += OnTolChanged;
             Controls.Add(numTol);
-            Btn("今の画面で確認", 12, 452, 120, OnCheckNow);
-            Btn("終了通知の監視を開始", 138, 452, 160, OnStartWatch);
-            Btn("キャンセル", 304, 452, 90, delegate { Watcher.Cancel(); RefreshStatus(); });
-            lblWatch = Lbl("", 404, 452, 340);
+            Btn("今の画面で確認", 12, 480, 120, OnCheckNow);
+            Btn("終了通知の監視を開始", 138, 480, 160, OnStartWatch);
+            Btn("キャンセル", 304, 480, 90, delegate { Watcher.Cancel(); RefreshStatus(); });
+            lblWatch = Lbl("", 404, 480, 340);
 
             tbLog = new TextBox();
-            tbLog.SetBounds(12, 492, 736, 296);
+            tbLog.SetBounds(12, 520, 736, 268);
             tbLog.Multiline = true;
             tbLog.ReadOnly = true;
             tbLog.ScrollBars = ScrollBars.Vertical;
@@ -181,6 +184,7 @@ namespace GbfRemote
             loading = true;
             tbToken.Text = s.Token;
             tbTopic.Text = s.Topic;
+            tbViewUrl.Text = s.ViewUrl;
             cbChrome.Checked = s.LaunchChrome;
             numDelay.Value = s.DelayMs;
             numTol.Value = s.Tol;
@@ -364,6 +368,20 @@ namespace GbfRemote
             Core.S.Save();
             tbTopic.Text = Core.S.Topic;
             Log.Write("通知トピック名を作り直しました。");
+        }
+
+        void OnViewUrlChanged(object sender, EventArgs e)
+        {
+            string u = tbViewUrl.Text.Trim();
+            if (u.Length > 0 && !Core.ValidUrl(u))
+            {
+                MessageBox.Show(this, "操作ページURLは http:// または https:// で始まるURLを入れてください。", "GbfRemote");
+                tbViewUrl.Text = Core.S.ViewUrl;
+                return;
+            }
+            Core.S.ViewUrl = u;
+            Core.S.Save();
+            Log.Write(u.Length > 0 ? "通知を押して開く操作ページURLを保存しました。" : "通知を押して開く操作ページURLを消しました。");
         }
 
         void OnTestNotify(object sender, EventArgs e)
