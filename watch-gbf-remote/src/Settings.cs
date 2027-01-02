@@ -44,6 +44,7 @@ namespace GbfRemote
         public Point MarkPos;
         public Color MarkColor = Color.White;
         public int Tolerance = 30;
+        public int ClickDelayMs = 500;
 
         private readonly List<ButtonDef> buttons = new List<ButtonDef>();
         private string path;
@@ -139,6 +140,7 @@ namespace GbfRemote
                 case "firstrun": FirstRunDone = (val == "1"); break;
                 case "monitors": MonitorSig = val; break;
                 case "tolerance": Tolerance = Math.Max(0, Math.Min(255, ToInt(val, 30))); break;
+                case "delayms": ClickDelayMs = Math.Max(0, Math.Min(5000, ToInt(val, 500))); break;
                 case "rect":
                     {
                         string[] a = val.Split(',');
@@ -200,6 +202,7 @@ namespace GbfRemote
                 lines.Add("firstrun=" + (FirstRunDone ? "1" : "0"));
                 lines.Add("monitors=" + MonitorSig);
                 lines.Add("tolerance=" + Tolerance.ToString(CultureInfo.InvariantCulture));
+                lines.Add("delayms=" + ClickDelayMs.ToString(CultureInfo.InvariantCulture));
                 if (RectSet)
                 {
                     lines.Add("rect=" + Rect.X + "," + Rect.Y + "," + Rect.Width + "," + Rect.Height);

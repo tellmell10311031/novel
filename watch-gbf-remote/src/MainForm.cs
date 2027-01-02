@@ -21,6 +21,7 @@ namespace GbfRemote
         private Label markLabel;
         private Panel swatch;
         private NumericUpDown tolBox;
+        private NumericUpDown delayBox;
         private Label watchLabel;
         private Button watchStart;
         private Button watchCancel;
@@ -195,6 +196,23 @@ namespace GbfRemote
                 }
             };
             g4.Controls.Add(tolBox);
+            MakeLabel(g4, "ボタン後の待ち時間（ミリ秒）", 455, 100, 175);
+            delayBox = new NumericUpDown();
+            delayBox.Minimum = 0;
+            delayBox.Maximum = 5000;
+            delayBox.Increment = 100;
+            delayBox.Location = new Point(635, 97);
+            delayBox.Size = new Size(80, 23);
+            delayBox.Value = Math.Max(0, Math.Min(5000, settings.ClickDelayMs));
+            delayBox.ValueChanged += delegate
+            {
+                lock (settings.Sync)
+                {
+                    settings.ClickDelayMs = (int)delayBox.Value;
+                    settings.Save();
+                }
+            };
+            g4.Controls.Add(delayBox);
 
             // 監視
             GroupBox g5 = MakeGroup("終了通知の監視（通知するだけです。クリックなどは一切しません）", 512, 62);
