@@ -240,7 +240,7 @@ namespace GbfRemote
                 Native.ClickAt(S.ToAbs(b.Rx, b.Ry));
                 Log.Write("ボタン: " + b.Name);
             }
-            if (b.Watch)
+            if (b.Watch || b.Id == "fullauto")
             {
                 string err;
                 if (!Watcher.Start(out err)) Log.Write("終了通知の監視は始めませんでした: " + err);

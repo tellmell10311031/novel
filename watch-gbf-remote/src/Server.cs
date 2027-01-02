@@ -370,24 +370,40 @@ namespace GbfRemote
             sb.Append("<!DOCTYPE html><html lang=\"ja\"><head><meta charset=\"utf-8\">");
             sb.Append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
             sb.Append("<meta name=\"referrer\" content=\"no-referrer\"><title>GbfRemote</title><style>");
-            sb.Append("body{margin:0;background:#fff;color:#222;font:16px/1.4 -apple-system,'Hiragino Sans',sans-serif}");
+            sb.Append("body{margin:0;padding-top:44px;background:#fff;color:#222;font:16px/1.4 -apple-system,'Hiragino Sans',sans-serif}");
             sb.Append("#s{display:block;width:100%;height:auto}");
-            // 画面更新ボタン：左上に固定。スクロールしても残る。小さく、でも押しやすい大きさ。
-            sb.Append("#r{position:fixed;top:0;left:0;z-index:10;box-sizing:border-box;min-width:56px;height:44px;padding:0 10px;");
-            sb.Append("line-height:42px;text-align:center;background:#fff;border:1px solid #888;border-radius:0 0 8px 0;");
-            sb.Append("color:#222;text-decoration:none;font-size:16px;opacity:.92}");
+            // 更新とフルオートは上部に固定。スクロールしてもいつでも押せる。
+            sb.Append("#bar{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;gap:6px;box-sizing:border-box;height:44px;padding:4px;background:#fff;border-bottom:1px solid #bbb}");
+            sb.Append("#r{flex:0 0 64px;box-sizing:border-box;height:36px;line-height:34px;text-align:center;background:#fff;border:1px solid #888;border-radius:6px;");
+            sb.Append("color:#222;text-decoration:none;font-size:16px}");
+            sb.Append("#fa{flex:1;margin:0}#fa button{height:36px;min-height:36px;font-size:16px}");
             sb.Append(".p{padding:8px}form{margin:0 0 8px}");
             sb.Append("button{width:100%;min-height:48px;font-size:18px;background:#f2f2f2;border:1px solid #999;border-radius:6px;color:#222}");
             sb.Append(".m{padding:4px 0;color:#555;font-size:14px}.on{color:#1a7f37}.ng{color:#b3261e}");
             sb.Append("</style></head><body>");
-            sb.Append("<a id=\"r\" href=\"/view?token=" + tq + "\">更新</a>");
-            sb.Append("<img id=\"s\" alt=\"\" src=\"/screenshot?token=" + tq + "&amp;t=" + Environment.TickCount + "\">");
-            sb.Append("<div class=\"p\"><div id=\"w\">" + BuildWatchFragment() + "</div>");
 
             List<BtnDef> list;
             lock (Core.S.Sync) { list = new List<BtnDef>(Core.S.Buttons); }
+            BtnDef fullAuto = null;
             foreach (BtnDef b in list)
             {
+                if (b.Id == "fullauto") { fullAuto = b; break; }
+            }
+
+            sb.Append("<div id=\"bar\"><a id=\"r\" href=\"/view?token=" + tq + "\">更新</a>");
+            if (fullAuto != null)
+            {
+                string faLabel = Esc(fullAuto.Name);
+                if (fullAuto.Type == "click" && !fullAuto.HasPos) faLabel += "（位置が未設定）";
+                sb.Append("<form id=\"fa\" method=\"post\" action=\"/click?button=" + Uri.EscapeDataString(fullAuto.Id) + "&amp;back=1&amp;token=" + tq + "\"><button>" + faLabel + "</button></form>");
+            }
+            sb.Append("</div>");
+            sb.Append("<img id=\"s\" alt=\"\" src=\"/screenshot?token=" + tq + "&amp;t=" + Environment.TickCount + "\">");
+            sb.Append("<div class=\"p\"><div id=\"w\">" + BuildWatchFragment() + "</div>");
+
+            foreach (BtnDef b in list)
+            {
+                if (fullAuto != null && b.Id == fullAuto.Id) continue;
                 string label = Esc(b.Name);
                 if (b.Type == "click" && !b.HasPos) label += "（位置が未設定）";
                 sb.Append("<form method=\"post\" action=\"/click?button=" + Uri.EscapeDataString(b.Id) + "&amp;back=1&amp;token=" + tq + "\"><button>" + label + "</button></form>");
