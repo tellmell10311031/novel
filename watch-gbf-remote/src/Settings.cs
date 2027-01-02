@@ -235,6 +235,17 @@ namespace GbfRemote
 
             if (!anyButton) s.AddDefaultButtons();
 
+            bool hasUrlButton = false;
+            foreach (BtnDef b in s.Buttons) if (b.Type == "url") hasUrlButton = true;
+            bool addedUrlButton = false;
+            if (!hasUrlButton)
+            {
+                BtnDef u = new BtnDef();
+                u.Id = "url"; u.Name = "URL"; u.Type = "url"; u.Arg = "https://game.granbluefantasy.jp/";
+                s.Buttons.Add(u);
+                addedUrlButton = true;
+            }
+
             if (s.Port < 1 || s.Port > 65535) s.Port = DefaultPort;
             if (s.DelayMs < 0) s.DelayMs = 0;
             if (s.DelayMs > 5000) s.DelayMs = 5000;
@@ -242,7 +253,7 @@ namespace GbfRemote
             if (s.Tol < 0) s.Tol = 0;
             if (s.Tol > 255) s.Tol = 255;
 
-            bool save = !File.Exists(path) || legacyButtons.Count > 0 || legacyMark != null;
+            bool save = !File.Exists(path) || legacyButtons.Count > 0 || legacyMark != null || addedUrlButton;
             if (string.IsNullOrEmpty(s.Token)) { s.Token = RandomString(32); save = true; }
             if (string.IsNullOrEmpty(s.Topic)) { s.Topic = RandomString(32); save = true; }
             if (save) s.Save();
@@ -257,9 +268,12 @@ namespace GbfRemote
             n.Id = "next"; n.Name = "次へ"; n.Type = "click";
             BtnDef r = new BtnDef();
             r.Id = "reload"; r.Name = "リロード(F5)"; r.Type = "key"; r.Arg = "F5";
+            BtnDef u = new BtnDef();
+            u.Id = "url"; u.Name = "URL"; u.Type = "url"; u.Arg = "https://game.granbluefantasy.jp/";
             Buttons.Add(a);
             Buttons.Add(n);
             Buttons.Add(r);
+            Buttons.Add(u);
         }
 
         public BtnDef FindButton(string key)
