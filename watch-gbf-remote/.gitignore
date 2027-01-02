@@ -1,0 +1,5 @@
+# 合言葉と通知トピック名が入っているので、絶対にコミット・配布しない
+settings.txt
+GbfRemote.exe
+*.exe
+*.pdb
